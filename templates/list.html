@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><h1>{% if page == 'queue' and role == 'Circle User' %}My Requests{% else %}{{ title }}{% endif %}</h1><p>{{ caption }}</p></div>
+  {% include 'report_actions.html' %}
+
+  {% if page == 'cases' and role == 'Admin' or page == 'cases' and role == 'Case Desk' %}<a class="button primary" href="{% url 'create_case' %}">+ New FIR case</a>{% endif %}
+  {% if page == 'queue' and role == 'Circle User' or page == 'queue' and role == 'Admin' %}<a class="button primary" href="{% url 'submit_record' %}">+ Submit PO / CA</a>{% endif %}
+</div>
+<section class="panel">
+  <form method="get" class="filters">
+    <label>Search <input name="q" value="{{ request.GET.q }}" type="search" placeholder="FIR number or keyword"></label>
+    <label>Circle <select name="circle"><option value="">{% if user_circle %}{{ user_circle }}{% else %}All circles{% endif %}</option>
+      {% for circle in circles %}<option value="{{ circle }}" {% if request.GET.circle == circle %}selected{% endif %}>{{ circle }}</option>{% endfor %}
+    </select></label>
+    {% if page == 'records' or page == 'queue' %}
+    <label>Status <select name="{% if page == 'queue' %}state{% else %}status{% endif %}"><option value="">All statuses</option>
+      {% for value, label in options %}<option value="{{ value }}" {% if request.GET.state == value or request.GET.status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select></label>
+    {% endif %}
+    {% if page == 'records' %}<label>CNIC <select name="cnic"><option value="">Any</option><option value="missing" {% if request.GET.cnic == 'missing' %}selected{% endif %}>Missing</option></select></label>{% endif %}
+    {% if page == 'alerts' %}<label>Alert type <select name="kind"><option value="">All alerts</option><option value="net" {% if request.GET.kind == 'net' %}selected{% endif %}>Net</option><option value="duplicate" {% if request.GET.kind == 'duplicate' %}selected{% endif %}>Duplicate</option></select></label>{% endif %}
+    {% if page == 'cases' %}<label>Assignment <select name="assignment"><option value="">All cases</option><option value="unassigned" {% if request.GET.assignment == 'unassigned' %}selected{% endif %}>Unassigned</option></select></label>{% endif %}
+    <button type="submit" class="button primary">Filter</button><a class="button subtle" href="{{ request.path }}">Clear</a>
+  </form>
+  <div class="table-scroll">
+  <table>
+    <thead><tr>
+      {% if page == 'cases' %}<th>FIR number</th><th>Case</th><th>Circle</th><th>Assigned to</th>
+      {% elif page == 'alerts' %}<th>Alert number</th><th>FIR / record</th><th>Circle</th><th>Type</th><th>Date</th><th>Follow-up</th>
+      {% else %}<th>Name</th><th>FIR number</th><th>Circle</th><th>Type</th><th>Status</th><th>CNIC</th>{% endif %}
+    </tr></thead>
+    <tbody>
+      {% for item in items %}
+      <tr>
+        {% if page == 'cases' %}
+          <th><a class="text-link" href="{% url 'case_detail' item.pk %}">{{ item.fir }}</a></th><td>{{ item.title }}</td><td>{{ item.circle }}</td><td>{% if item.officer %}{{ item.officer }}{% else %}{{ item.assigned_circle|default:"Unassigned" }}{% endif %}</td>
+        {% elif page == 'alerts' %}
+          <th>{{ item.number }}</th><td><a class="text-link" href="{% url 'record_detail' item.record_id %}">{{ item.record.case.fir }} · {{ item.record.name }}</a></td><td>{{ item.record.case.circle }}</td><td>{% if item.duplicate %}<span class="pill warning">Duplicate</span>{% else %}<span class="pill">Net</span>{% endif %}</td><td>{{ item.date|date:"d M Y" }}</td><td>{{ item.follow_up|default:"—" }}</td>
+        {% else %}
+          <th><a class="text-link" href="{% url 'record_detail' item.pk %}">{{ item.name }}</a></th><td>{{ item.case.fir }}</td><td>{{ item.case.circle }}</td><td>{{ item.category }}</td>
+          <td>{% if page == 'queue' %}<span class="pill {{ item.approval }}">{{ item.get_approval_display }}</span>{% else %}<span class="pill {{ item.status }}">{{ item.get_status_display }}</span>{% endif %}</td><td>{{ item.has_cnic|yesno:"Available,Missing" }}</td>
+        {% endif %}
+      </tr>
+      {% empty %}<tr><td colspan="6" class="muted">No matching entries.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% if items.paginator.num_pages > 1 %}
+  <nav class="pagination" aria-label="Page navigation">
+    {% if items.has_previous %}<a class="button subtle" href="{% querystring p=items.previous_page_number %}">Previous</a>{% endif %}
+    <span>Page {{ items.number }} of {{ items.paginator.num_pages }}</span>
+    {% if items.has_next %}<a class="button subtle" href="{% querystring p=items.next_page_number %}">Next</a>{% endif %}
+  </nav>
+  {% endif %}
+</section>
+{% endblock %}

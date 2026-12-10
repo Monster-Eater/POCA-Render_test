@@ -1,0 +1,13 @@
+<details class="theme-picker" id="theme-menu" data-theme-picker>
+  <summary class="theme-trigger" aria-label="Change color theme" title="Change color theme">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg>
+  </summary>
+  <form method="post" action="{% url 'account_theme' %}" class="theme-dropdown">
+    {% csrf_token %}
+    <div class="theme-menu-label">Appearance</div>
+    <button type="submit" name="theme" value="dark" aria-pressed="{% if account_theme == 'dark' %}true{% else %}false{% endif %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20.5 14.1A9 9 0 0 1 9.9 3.5 9 9 0 1 0 20.5 14.1Z"/></svg>Dark<span class="theme-check" aria-hidden="true">✓</span></button>
+    <button type="submit" name="theme" value="light" aria-pressed="{% if account_theme == 'light' %}true{% else %}false{% endif %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></svg>Light<span class="theme-check" aria-hidden="true">✓</span></button>
+    <button type="submit" name="theme" value="slate" aria-pressed="{% if account_theme == 'slate' %}true{% else %}false{% endif %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 3C9 8 5 11 5 15a7 7 0 0 0 14 0c0-4-4-7-7-12Z"/></svg>Slate teal<span class="theme-check" aria-hidden="true">✓</span></button>
+    <span class="theme-status sr-only" role="status" aria-live="polite"></span>
+  </form>
+</details>

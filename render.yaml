@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: poca-nova-demo
+    runtime: python
+    region: singapore
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: bash start.sh
+    healthCheckPath: /healthz/
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ENCRYPTION_KEY
+        sync: false
+      - key: DEMO_PASSWORD
+        sync: false
+      - key: DATABASE_URL
+        fromDatabase:
+          name: poca-nova-demo-db
+          property: connectionString
+
+databases:
+  - name: poca-nova-demo-db
+    region: singapore
+    plan: free
+    ipAllowList: []

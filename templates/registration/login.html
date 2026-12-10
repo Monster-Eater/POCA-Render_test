@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Sign in{% endblock %}
+{% block body_class %}login-page{% endblock %}
+{% block content %}
+<div class="login-starfield" aria-hidden="true">
+  <span class="star-layer"></span>
+  <span class="shooting-star meteor-1"></span>
+  <span class="shooting-star meteor-2"></span>
+  <span class="shooting-star meteor-3"></span>
+  <span class="shooting-star meteor-4"></span>
+  <span class="shooting-star meteor-5"></span>
+  <span class="shooting-star meteor-6"></span>
+</div>
+<main class="login-card panel">
+  {% include 'radar_emblem.html' with emblem_class='radar-login' %}
+  <h1>POCA &amp; NOVA</h1>
+  <p class="muted">Federal Investigation Agency · Lahore Zone</p>
+  <form class="stack" method="post">
+    {% csrf_token %}
+    {{ form.as_div }}
+    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+    <button type="submit" class="button primary">Sign in</button>
+  </form>
+  <p class="login-restricted">Authorized staff only</p>
+</main>
+{% endblock %}

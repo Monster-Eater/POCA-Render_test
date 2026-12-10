@@ -1,0 +1,1 @@
+{% if account_photo_updated %}<img class="account-avatar" src="{% url 'account_photo' %}?v={{ account_photo_updated|date:'U' }}" alt="Your profile picture">{% else %}<span class="account-avatar avatar-placeholder" aria-hidden="true"><svg viewBox="0 0 32 32" fill="currentColor"><circle cx="16" cy="11" r="5.5"/><path d="M5 28v-3a11 11 0 0 1 22 0v3Z"/></svg></span>{% endif %}

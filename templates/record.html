@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}{{ record.name }}{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><h1>{{ record.name }}</h1><p>{{ record.case.circle }} · {{ record.case.fir }}</p></div>
+  {% include 'report_actions.html' %}
+
+  {% if record.approval == 'returned' %}
+    {% if role == 'Admin' or record.submitted_by_id == user.pk %}<a class="button primary" href="{% url 'correct_record' record.pk %}">Correct and resubmit</a>{% endif %}
+  {% endif %}
+</div>
+<div class="detail-layout">
+  <section class="panel section">
+    <h2>Record details</h2>
+    <dl class="facts">
+      <div><dt>Type</dt><dd>{{ record.category }}</dd></div>
+      <div><dt>Approval</dt><dd><span class="pill {{ record.approval }}">{{ record.get_approval_display }}</span></dd></div>
+      <div><dt>Current status</dt><dd><span class="pill {{ record.status }}">{{ record.get_status_display }}</span></dd></div>
+      <div><dt>CNIC</dt><dd>{{ record.has_cnic|yesno:"Available,Missing" }}</dd></div>
+      <div><dt>Proclamation date</dt><dd>{{ record.proclamation_date|date:"d M Y"|default:"—" }}</dd></div>
+      <div><dt>Submitted on</dt><dd>{{ record.created|date:"d M Y, H:i" }}</dd></div>
+    </dl>
+    {% if record.notes %}<h2>Notes</h2><p class="note">{{ record.notes }}</p>{% endif %}
+  </section>
+  {% if can_review %}
+  <section class="panel section">
+    <h2>Review submission</h2>
+    <form class="stack" method="post">{% csrf_token %}{{ form.as_div }}<button class="button primary" type="submit">Save decision</button></form>
+  </section>
+  {% endif %}
+</div>
+{% if show_history %}
+<section class="panel section spaced">
+  <h2>Review history</h2>
+  <ul class="timeline">
+    {% for event in record.reviews.all %}
+    <li><strong>{{ event.get_decision_display }}</strong><span>{{ event.actor.username }} · {{ event.created|date:"d M Y, H:i" }}</span>{% if event.reason %}<p class="note">{{ event.reason }}</p>{% endif %}</li>
+    {% empty %}<li class="muted">No review decisions yet.</li>{% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% endblock %}

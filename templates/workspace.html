@@ -1,0 +1,18 @@
+{% extends 'base.html' %}{% load static %}
+{% block title %}{{ schema.title }}{% endblock %}
+{% block content %}
+<div class="page-heading"><div><span class="eyebrow">WORKBOOK / {{ user_circle|default:'LAHORE ZONE' }}</span><h1>{{ schema.title }}</h1><p>Excel-style workspace · Server-calculated values · {% if editable %}Edit access{% else %}Read only{% endif %}</p></div><div class="report-actions"><button type="button" class="button subtle" id="pdf-btn" disabled>Export PDF</button><button type="button" class="button primary" id="xlsx-btn" disabled>Export Excel</button></div></div>
+<div id="workspace" data-url="{% url 'workspace_api' key %}" data-summary="{{ summary_only|yesno:'true,false' }}" data-export-url="{% url 'workspace_export' key %}">
+<form hidden>{% csrf_token %}</form>
+<div class="sheet-tabs"><button class="button subtle" id="grid-tab">Data sheet</button><button class="button subtle" id="summary-tab">Live summary</button><span id="sheet-state" role="status">Loading…</span></div>
+<div id="summary-view" hidden></div>
+<section id="grid-view" class="panel" hidden>
+<div class="sheet-tools"><input id="sheet-search" type="search" placeholder="Search all columns…" aria-label="Search rows"><select id="page-size" aria-label="Rows per page"><option>25</option><option selected>50</option><option>100</option></select><button class="button subtle" id="columns-btn">Columns</button><button class="button subtle" id="copy-btn">Copy visible rows</button>{% if editable %}<button class="button subtle" id="add-btn">+ Add row</button><button class="button subtle" id="paste-btn">Paste new rows</button><button class="button subtle" id="delete-btn">Delete selected</button><button class="button subtle" id="undo-btn">Discard edits</button><button class="button primary" id="save-btn">Save changes</button>{% endif %}</div>
+<div class="sheet-help">Exports include all saved matching rows and all columns. Summary exports include the full permitted summary. Save edits before exporting. Click a column heading to sort. Filter under each heading. {% if editable %}Double-click or press Enter to edit a cell. Paste a rectangular Excel range into an editable cell. Calculated cells are locked.{% endif %}</div>
+<div id="columns-menu" hidden></div>
+<div class="table-scroll sheet-scroll"><table id="sheet-grid"><thead></thead><tbody></tbody></table></div>
+<div class="pagination"><button class="button subtle" id="prev-btn">Previous</button><span id="page-info"></span><button class="button subtle" id="next-btn">Next</button></div>
+</section>
+<dialog id="paste-dialog"><h2>Paste new rows</h2><p>Use tab-separated Excel data in the editable column order below. Header row should not be included.</p><div id="paste-order"></div><textarea id="paste-text" rows="8" placeholder="Paste cells here"></textarea><div class="sheet-tools"><button class="button primary" id="paste-apply">Add to draft</button><button class="button subtle" id="paste-close">Cancel</button></div></dialog>
+</div><script src="{% static 'workspace.js' %}" defer></script>
+{% endblock %}

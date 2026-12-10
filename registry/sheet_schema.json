@@ -1,0 +1,718 @@
+{
+  "poca": {
+    "title": "DATA POCA",
+    "circle": "O",
+    "columns": [
+      {
+        "key": "A",
+        "label": "Sr.",
+        "computed": true
+      },
+      {
+        "key": "B",
+        "label": "Name",
+        "computed": false
+      },
+      {
+        "key": "C",
+        "label": "Status (PO/CA)",
+        "computed": false,
+        "choices": [
+          "PO",
+          "CA"
+        ]
+      },
+      {
+        "key": "D",
+        "label": "Category (General Accused / Target Accused)",
+        "computed": false,
+        "choices": [
+          "General Accused",
+          "Target Accused"
+        ]
+      },
+      {
+        "key": "E",
+        "label": "Father's Name",
+        "computed": false
+      },
+      {
+        "key": "F",
+        "label": "CNIC Number",
+        "computed": false
+      },
+      {
+        "key": "G",
+        "label": "CNIC Status",
+        "computed": true
+      },
+      {
+        "key": "H",
+        "label": "Address",
+        "computed": false
+      },
+      {
+        "key": "I",
+        "label": "District of Residence",
+        "computed": false
+      },
+      {
+        "key": "J",
+        "label": "Province of Residence",
+        "computed": false
+      },
+      {
+        "key": "K",
+        "label": "Contact No.",
+        "computed": false
+      },
+      {
+        "key": "L",
+        "label": "Passport No.",
+        "computed": false
+      },
+      {
+        "key": "M",
+        "label": "FIR No.",
+        "computed": false
+      },
+      {
+        "key": "N",
+        "label": "FIR Year",
+        "computed": false
+      },
+      {
+        "key": "O",
+        "label": "FIA Circle",
+        "computed": false
+      },
+      {
+        "key": "P",
+        "label": "Proclamation Date",
+        "computed": false,
+        "type": "date"
+      },
+      {
+        "key": "Q",
+        "label": "Proclamation Year",
+        "computed": true
+      },
+      {
+        "key": "R",
+        "label": "Total No. of FIRs",
+        "computed": false
+      },
+      {
+        "key": "S",
+        "label": "Brief Description of Case e.g Hundi / Hawala, PHOTA, IPR, Visa Fraud, Bank Fraud, Corruption, Money Laundering, etc",
+        "computed": false
+      },
+      {
+        "key": "T",
+        "label": "Current Status of PO / CA i.e. At Large / Arrested / On Bail / Died / Acquitted by Court / Removal after Data Reconciliation / Deleted Through Court",
+        "computed": false,
+        "choices": [
+          "At Large",
+          "Arrested",
+          "On Bail",
+          "Died",
+          "Acquitted by Court",
+          "Deleted Through Court",
+          "Removal after Data Reconciliation"
+        ]
+      },
+      {
+        "key": "U",
+        "label": "Within Country / Out of Country",
+        "computed": false
+      },
+      {
+        "key": "V",
+        "label": "PO/CA Added in this Sheet (Date)",
+        "computed": false,
+        "type": "date"
+      },
+      {
+        "key": "W",
+        "label": "PO/CA Arrested (YES)",
+        "computed": false,
+        "choices": [
+          "YES"
+        ]
+      },
+      {
+        "key": "X",
+        "label": "Arrest Status",
+        "computed": true
+      },
+      {
+        "key": "Y",
+        "label": "Date (Incorporate Current Date, if Single Arrest)",
+        "computed": false,
+        "type": "date"
+      },
+      {
+        "key": "Z",
+        "label": "Year of Arrest",
+        "computed": true
+      },
+      {
+        "key": "AA",
+        "label": "Arrested by FIA / Police",
+        "computed": false
+      },
+      {
+        "key": "AB",
+        "label": "Nova Alerts (YES)",
+        "computed": false,
+        "choices": [
+          "YES"
+        ]
+      },
+      {
+        "key": "AC",
+        "label": "Intel Support (YES)",
+        "computed": false,
+        "choices": [
+          "YES"
+        ]
+      },
+      {
+        "key": "AD",
+        "label": "Arrested From (City)",
+        "computed": false
+      },
+      {
+        "key": "AE",
+        "label": "Police Station",
+        "computed": false
+      },
+      {
+        "key": "AF",
+        "label": "District of Police Station",
+        "computed": false
+      },
+      {
+        "key": "AG",
+        "label": "Province of Police Station",
+        "computed": false
+      },
+      {
+        "key": "AH",
+        "label": "PO Deleted Through Court (YES)",
+        "computed": false,
+        "choices": [
+          "YES"
+        ]
+      },
+      {
+        "key": "AI",
+        "label": "Date (Incorporate Current Date, if Single Arrest)",
+        "computed": false,
+        "type": "date"
+      },
+      {
+        "key": "AJ",
+        "label": "Deletion Status (Correct / Wrong / Empty)",
+        "computed": true
+      },
+      {
+        "key": "AK",
+        "label": "PO / CA Removal after Data Reconciliation (YES)",
+        "computed": false,
+        "choices": [
+          "YES"
+        ]
+      },
+      {
+        "key": "AL",
+        "label": "Date (Incorporate Current Date, if Single Arrest)",
+        "computed": false,
+        "type": "date"
+      },
+      {
+        "key": "AM",
+        "label": "Removal Status (Correct / Wrong / Empty)",
+        "computed": true
+      },
+      {
+        "key": "AN",
+        "label": "Remarks (if any)",
+        "computed": false
+      }
+    ]
+  },
+  "misc": {
+    "title": "MISC DATA",
+    "circle": "L",
+    "columns": [
+      {
+        "key": "A",
+        "label": "Sr.",
+        "computed": true
+      },
+      {
+        "key": "B",
+        "label": "Region",
+        "computed": false
+      },
+      {
+        "key": "C",
+        "label": "District",
+        "computed": false
+      },
+      {
+        "key": "D",
+        "label": "Name",
+        "computed": false
+      },
+      {
+        "key": "E",
+        "label": "Father's Name",
+        "computed": false
+      },
+      {
+        "key": "F",
+        "label": "CNIC Number",
+        "computed": false
+      },
+      {
+        "key": "G",
+        "label": "Address",
+        "computed": false
+      },
+      {
+        "key": "H",
+        "label": "Category",
+        "computed": false
+      },
+      {
+        "key": "I",
+        "label": "Organization",
+        "computed": false
+      },
+      {
+        "key": "J",
+        "label": "Case FIR No.",
+        "computed": false
+      },
+      {
+        "key": "K",
+        "label": "Matter",
+        "computed": false
+      },
+      {
+        "key": "L",
+        "label": "FIA Circle",
+        "computed": false
+      },
+      {
+        "key": "M",
+        "label": "Name of IO",
+        "computed": false
+      },
+      {
+        "key": "N",
+        "label": "Recepient Phone Number (Muhammad Ali Syed Inspector, IO)",
+        "computed": false
+      },
+      {
+        "key": "O",
+        "label": "Date on which data Added in this Sheet",
+        "computed": false,
+        "type": "date"
+      },
+      {
+        "key": "P",
+        "label": "Arrested (YES)",
+        "computed": false,
+        "choices": [
+          "YES"
+        ]
+      },
+      {
+        "key": "Q",
+        "label": "Date of Arrest",
+        "computed": false,
+        "type": "date"
+      },
+      {
+        "key": "R",
+        "label": "Nova Alerts (YES)",
+        "computed": false,
+        "choices": [
+          "YES"
+        ]
+      },
+      {
+        "key": "S",
+        "label": "Arrested From (City)",
+        "computed": false
+      },
+      {
+        "key": "T",
+        "label": "Police Station",
+        "computed": false
+      },
+      {
+        "key": "U",
+        "label": "District of Police Station",
+        "computed": false
+      },
+      {
+        "key": "V",
+        "label": "Province of Police Station",
+        "computed": false
+      },
+      {
+        "key": "W",
+        "label": "Remarks (if any)",
+        "computed": false
+      }
+    ]
+  },
+  "nova": {
+    "title": "NOVA ALERTS",
+    "circle": "K",
+    "columns": [
+      {
+        "key": "A",
+        "label": "Sr.",
+        "computed": true
+      },
+      {
+        "key": "B",
+        "label": "Nova Alert No.",
+        "computed": false
+      },
+      {
+        "key": "C",
+        "label": "Date (PO-CA Group)",
+        "computed": false,
+        "type": "date"
+      },
+      {
+        "key": "D",
+        "label": "Name of Accused",
+        "computed": false
+      },
+      {
+        "key": "E",
+        "label": "Status (PO / CA)",
+        "computed": false,
+        "choices": [
+          "PO",
+          "CA"
+        ]
+      },
+      {
+        "key": "F",
+        "label": "Category (General Accused / Target Accused)",
+        "computed": false,
+        "choices": [
+          "General Accused",
+          "Target Accused"
+        ]
+      },
+      {
+        "key": "G",
+        "label": "CNIC No.",
+        "computed": false
+      },
+      {
+        "key": "H",
+        "label": "CNIC (Single / Duplicate / Missing)",
+        "computed": true
+      },
+      {
+        "key": "I",
+        "label": "FIR No.",
+        "computed": false
+      },
+      {
+        "key": "J",
+        "label": "FIR Year",
+        "computed": false
+      },
+      {
+        "key": "K",
+        "label": "FIA Circle",
+        "computed": false
+      },
+      {
+        "key": "L",
+        "label": "Proclamation Date",
+        "computed": false,
+        "type": "date"
+      },
+      {
+        "key": "M",
+        "label": "Total No. of FIRs",
+        "computed": false
+      },
+      {
+        "key": "N",
+        "label": "District of Residence",
+        "computed": false
+      },
+      {
+        "key": "O",
+        "label": "Brief Description of Case e.g Hundi / Hawala, PHOTA, IPR, Visa Fraud, Bank Fraud, Corruption, Money Laundering, etc",
+        "computed": false
+      },
+      {
+        "key": "P",
+        "label": "Current Status of PO / CA i.e. At Large / Arrested / On Bail / Died / Acquitted by Court / Deleted Through Court / Removal after Data Reconciliation",
+        "computed": false
+      },
+      {
+        "key": "Q",
+        "label": "PO / CA Arrested (YES)",
+        "computed": false,
+        "choices": [
+          "YES"
+        ]
+      },
+      {
+        "key": "R",
+        "label": "Single Arrest / Duplicate Arrest / Empty",
+        "computed": true
+      },
+      {
+        "key": "S",
+        "label": "Date (Incorporate Current Date, if Single Arrest)",
+        "computed": false,
+        "type": "date"
+      },
+      {
+        "key": "T",
+        "label": "Year of Arrest",
+        "computed": true
+      },
+      {
+        "key": "U",
+        "label": "Arrested From (City)",
+        "computed": false
+      },
+      {
+        "key": "V",
+        "label": "Police Station",
+        "computed": false
+      },
+      {
+        "key": "W",
+        "label": "District of Police Station",
+        "computed": false
+      },
+      {
+        "key": "X",
+        "label": "Province of Police Station",
+        "computed": false
+      },
+      {
+        "key": "Y",
+        "label": "Arrest Count",
+        "computed": true
+      },
+      {
+        "key": "Z",
+        "label": "Duplicate Alert Count",
+        "computed": true
+      },
+      {
+        "key": "AA",
+        "label": "Net Alert Count",
+        "computed": true
+      },
+      {
+        "key": "AB",
+        "label": "Efforts / Present Status",
+        "computed": false
+      }
+    ]
+  },
+  "ib": {
+    "title": "IB-FIA DATA",
+    "circle": "B",
+    "columns": [
+      {
+        "key": "A",
+        "label": "Sr.",
+        "computed": true
+      },
+      {
+        "key": "B",
+        "label": "Circle",
+        "computed": false
+      },
+      {
+        "key": "C",
+        "label": "FIR No.",
+        "computed": false
+      },
+      {
+        "key": "D",
+        "label": "Enquiry No.",
+        "computed": false
+      },
+      {
+        "key": "E",
+        "label": "Data & Facility Requisitioned (CDR / Location / SIM Details / IMEI Details / Subscriber Details / Verisys / Family Tree / Locator)",
+        "computed": false
+      },
+      {
+        "key": "F",
+        "label": "Date",
+        "computed": false,
+        "type": "date"
+      },
+      {
+        "key": "G",
+        "label": "Time Hrs",
+        "computed": false
+      },
+      {
+        "key": "H",
+        "label": "Cell / PTCL / NTC / IMEI / CNIC / Passport No.",
+        "computed": false
+      },
+      {
+        "key": "I",
+        "label": "Description of Data",
+        "computed": false
+      },
+      {
+        "key": "J",
+        "label": "Name of Requisitioning Officer",
+        "computed": false
+      },
+      {
+        "key": "K",
+        "label": "Designation of Requisitioning Officer",
+        "computed": false
+      },
+      {
+        "key": "L",
+        "label": "Remarks (if any)",
+        "computed": false
+      }
+    ]
+  },
+  "commitments": {
+    "title": "Commitments (IO / EO / VO)",
+    "circle": "E",
+    "columns": [
+      {
+        "key": "A",
+        "label": "Sr.",
+        "computed": true
+      },
+      {
+        "key": "B",
+        "label": "Name",
+        "computed": false
+      },
+      {
+        "key": "C",
+        "label": "Status (PO / CA)",
+        "computed": false,
+        "choices": [
+          "PO",
+          "CA"
+        ]
+      },
+      {
+        "key": "D",
+        "label": "FIR No.",
+        "computed": false
+      },
+      {
+        "key": "E",
+        "label": "Circle",
+        "computed": false
+      },
+      {
+        "key": "F",
+        "label": "Brief Description of Case e.g Hundi / Hawala, PHOTA, IPR, Visa Fraud, Bank Fraud, Corruption, Money Laundering, etc",
+        "computed": false
+      },
+      {
+        "key": "G",
+        "label": "Amount Involved",
+        "computed": false
+      },
+      {
+        "key": "H",
+        "label": "Remand Obtained (Yes / No)",
+        "computed": false,
+        "choices": [
+          "Yes",
+          "No"
+        ]
+      },
+      {
+        "key": "I",
+        "label": "No. of Days (Remand Obtained)",
+        "computed": false
+      },
+      {
+        "key": "J",
+        "label": "Recoveries Made (Yes / No)",
+        "computed": false,
+        "choices": [
+          "Yes",
+          "No"
+        ]
+      },
+      {
+        "key": "K",
+        "label": "Case Challaned (Yes / No)",
+        "computed": false,
+        "choices": [
+          "Yes",
+          "No"
+        ]
+      },
+      {
+        "key": "L",
+        "label": "Post Arrest Bail Granted (Yes / No)",
+        "computed": false,
+        "choices": [
+          "Yes",
+          "No"
+        ]
+      },
+      {
+        "key": "M",
+        "label": "Name of IO",
+        "computed": false
+      },
+      {
+        "key": "N",
+        "label": "Interogated by Addl. / DD (Yes / No)",
+        "computed": false,
+        "choices": [
+          "Yes",
+          "No"
+        ]
+      }
+    ]
+  },
+  "nb": {
+    "title": "NB \u2014 Data Integration",
+    "circle": null,
+    "columns": [
+      {
+        "key": "A",
+        "label": "Data integration source",
+        "computed": false
+      },
+      {
+        "key": "B",
+        "label": "Date",
+        "computed": false,
+        "type": "date"
+      }
+    ]
+  }
+}

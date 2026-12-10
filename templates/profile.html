@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% block title %}My profile{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">ACCOUNT SETTINGS</p><h1>My profile</h1><p>Manage your personal account and profile picture.</p></div><a class="button subtle" href="{% url 'dashboard' %}">Back to overview</a></div>
+<div class="profile-layout">
+  <section class="panel section profile-summary">
+    {% include 'account_avatar.html' %}
+    <h2>{{ user.get_full_name|default:user.username }}</h2>
+    <span class="pill">{{ role }}</span>
+    <dl class="facts profile-facts"><div><dt>Username</dt><dd>{{ user.username }}</dd></div><div><dt>Circle / zone</dt><dd>{{ user_circle|default:'Lahore Zone' }}</dd></div></dl>
+  </section>
+  <div class="profile-settings">
+    <section class="panel section"><h2>Profile picture</h2><p class="muted">Upload a JPEG, PNG or WebP up to 5 MB. Your picture is stored with your account.</p>
+      <form method="post" enctype="multipart/form-data" class="stack">{% csrf_token %}<input type="hidden" name="action" value="upload">{{ photo_form.as_div }}<button class="button primary" type="submit">Save picture</button></form>
+      {% if account_photo_updated %}<form method="post" class="spaced">{% csrf_token %}<input type="hidden" name="action" value="remove"><button class="button subtle" type="submit">Remove picture</button></form>{% endif %}
+    </section>
+    <section class="panel section"><h2>Security</h2><p class="muted">Change your password using your current password. Your role and assigned circle cannot be changed here.</p><a class="button subtle" href="{% url 'account_password' %}">Change password</a></section>
+    <section class="panel section"><h2>Appearance</h2><p class="muted">Choose Dark, Light or Slate teal using the theme selector in the top-right corner. Your preference is saved to your account.</p></section>
+  </div>
+</div>
+{% endblock %}
