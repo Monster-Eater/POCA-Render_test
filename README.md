@@ -1,4 +1,4 @@
-# POCA & NOVA Render Demo
+# POCA-Nova Checklist
 
 A Django web app for reviewing the PO/CA, NOVA and Case Desk workflow on a computer or mobile browser. It starts with fictional records. Use fictional data for all testing.
 
@@ -68,7 +68,7 @@ This release includes the responsive web app, manual NOVA entries through Django
 
 PO / CA, NOVA, IB–FIA, miscellaneous, commitments and NB records open as lists with individual entry forms. Authorized users can remove entries from active lists and reports. Removed entries and their audit history are retained in the database. The replacement uses the existing encrypted register data and retains audit entries and revision checking. Existing PO / CA submissions continue to use the approval queue.
 
-The Director can open a single report from the sidebar or a chart. Circle and date filters carry across report views. Export buttons download the selected report, or all five reports from Overview. The Director's report uses arrest dates for arrests, alert dates for NOVA net alerts, and current status for at-large totals. If a date filter is applied, undated arrests are excluded and counted separately on the report. The report uses the PO / CA and NOVA registers and includes approved submissions without a matching PO / CA register entry. The data-entry forms have optional arrest details for source, type, outcome, remand, airport hit, bail and challan. Historical details are counted when recorded.
+Circle cards show PO and CA counts for at-large records, arrests, missing CNICs, and net NOVA alerts. Selecting a circle updates the report scope. Selecting a status opens that circle’s report. The Director can also open a single report from the sidebar or a chart. Circle and date filters carry across report views. Export buttons download the selected report, or all five reports from Overview. The Director's report uses arrest dates for arrests, alert dates for NOVA net alerts, and current status for at-large totals. If a date filter is applied, undated arrests are excluded and counted separately on the report. The report uses the PO / CA and NOVA registers and includes approved submissions without a matching PO / CA register entry. The data-entry forms have optional arrest details for source, type, outcome, remand, airport hit, bail and challan. Historical details are counted when recorded.
 
 Exports apply the current view's access and filters. This update has no new database migration.
 

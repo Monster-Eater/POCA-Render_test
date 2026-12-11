@@ -17,18 +17,42 @@
 </header>
 <form method="get" class="panel filters director-filters" aria-label="Report filters">
   {% if active_report != 'overview' %}<input type="hidden" name="view" value="{{ active_report }}">{% endif %}
-  {% for field in filters %}
+  {% for field in filters.hidden_fields %}{{ field }}{{ field.errors }}{% endfor %}
+  {% for field in filters.visible_fields %}
   <div class="director-field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}</div>
   {% endfor %}
   <div class="filter-actions">
     <button class="button primary" type="submit">Apply filters</button>
-    {% if active_report == 'overview' %}
-    <a class="button subtle" href="{% url 'dashboard' %}">Reset</a>
-    {% else %}
-    <a class="button subtle" href="{% url 'dashboard' %}?view={{ active_report }}">Reset</a>
-    {% endif %}
+    <a class="button subtle" href="{% querystring start=None end=None format=None circle=selected_circle %}">Reset dates</a>
   </div>
 </form>
+{% if circle_cards %}
+<section class="director-circles" aria-labelledby="circle-cards-title">
+  <header class="circle-section-heading">
+    <h2 id="circle-cards-title">Circles</h2>
+    {% if not user_circle %}
+    <a class="button subtle circle-clear" {% if not selected_circle %}aria-current="true"{% endif %}
+       href="{% querystring circle=None format=None %}">All circles</a>
+    {% endif %}
+  </header>
+  <div class="circle-grid">
+    {% for circle, statuses in circle_cards %}
+    <article class="panel circle-card{% if circle == selected_circle %} is-selected{% endif %}" aria-labelledby="circle-card-{{ circle }}">
+      <h3 id="circle-card-{{ circle }}"><a class="circle-target" href="{% querystring circle=circle format=None %}"
+        {% if circle == selected_circle %}aria-current="true"{% endif %}>{{ circle }}<span aria-hidden="true">↗</span></a></h3>
+      <table aria-label="{{ circle }} status counts">
+        <thead><tr><th scope="col">Status</th><th scope="col">PO</th><th scope="col">CA</th></tr></thead>
+        <tbody>
+        {% for label, key, style, po, ca in statuses %}
+          <tr><th scope="row"><a class="circle-stat {{ style }}" href="{% querystring circle=circle view=key format=None %}">{{ label }}</a></th><td>{{ po }}</td><td>{{ ca }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
 {% if undated %}<p class="report-warning">{{ undated }} arrest{{ undated|pluralize }} without a saved arrest date excluded from this date range.</p>{% endif %}
 
 {% if charts %}

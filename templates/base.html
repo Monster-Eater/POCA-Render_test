@@ -5,9 +5,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#172642">
+  <meta name="apple-mobile-web-app-title" content="POCA-Nova Checklist">
   <link rel="manifest" href="{% url 'web_manifest' %}">
   <link rel="apple-touch-icon" href="{% static 'poca-icon-192.png' %}">
-  <title>{% block title %}Overview{% endblock %} · POCA &amp; NOVA</title>
+  <title>{% block title %}Overview{% endblock %} · POCA-Nova Checklist</title>
   <link rel="stylesheet" href="{% static 'app.css' %}">
   <script src="{% static 'theme.js' %}" defer></script>
 </head>
@@ -15,7 +16,7 @@
 {% if user.is_authenticated and role %}
 <div class="shell">
   <aside class="sidebar">
-    <a href="{% url 'dashboard' %}" class="brand">{% include 'radar_emblem.html' with emblem_class='radar-brand' %}<span>POCA &amp; NOVA<small>Case management</small></span></a>
+    <a href="{% url 'dashboard' %}" class="brand">{% include 'radar_emblem.html' with emblem_class='radar-brand' %}<span>POCA-Nova Checklist<small>Case management</small></span></a>
     <button type="button" class="mobile-nav-toggle" aria-expanded="false" aria-controls="main-navigation" hidden>Menu</button>
     <nav id="main-navigation" aria-label="Main navigation">
       {% if role == 'Director' %}
@@ -46,7 +47,7 @@
         {% endif %}
       {% endif %}
     </nav>
-    <div class="sidebar-foot">FIA Lahore Zone · POCA &amp; NOVA</div>
+    <div class="sidebar-foot">FIA Lahore Zone · POCA-Nova Checklist</div>
   </aside>
   <main>
     <header class="topbar">

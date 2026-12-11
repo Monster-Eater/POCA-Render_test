@@ -13,7 +13,7 @@ bool trusted(Uri? url) => url != null && url.scheme == 'https' &&
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final script = await rootBundle.loadString('assets/export.js');
-  runApp(MaterialApp(debugShowCheckedModeBanner: false, title: 'POCA & NOVA',
+  runApp(MaterialApp(debugShowCheckedModeBanner: false, title: 'POCA-Nova Checklist',
     theme: ThemeData.dark(useMaterial3: true), home: Portal(script: script)));
 }
 class Portal extends StatefulWidget {

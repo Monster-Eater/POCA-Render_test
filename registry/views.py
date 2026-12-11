@@ -82,17 +82,21 @@ def director_dashboard(request, scope):
     filters = DirectorReportFilter(request.GET, scope=scope)
     report = []
     undated = 0
+    circle_cards = []
     selected_circle = scope
     if filters.is_valid():
         selected_circle = scope or filters.cleaned_data.get("circle")
-        report, undated = build_report(selected_circle, filters.cleaned_data.get("start"), filters.cleaned_data.get("end"))
-        if request.GET.get("format"):
+        start = filters.cleaned_data.get("start")
+        end = filters.cleaned_data.get("end")
+        exporting = request.GET.get("format")
+        report, undated, circle_cards = build_report(
+            selected_circle if exporting else scope, start, end, selected_circle=selected_circle,
+        )
+        if exporting:
             sections = [
                 section(table["title"], ["Type", *table["columns"]], table["rows"])
                 for table in report if active_report in ("overview", table["key"])
             ]
-            start = filters.cleaned_data.get("start")
-            end = filters.cleaned_data.get("end")
             period = f"{start or 'Any start date'} to {end or 'Any end date'}"
             note = f"{selected_circle or 'All circles'} · {period}. At-large counts reflect current status."
             if undated:
@@ -103,7 +107,7 @@ def director_dashboard(request, scope):
                        title=REPORTS.get(active_report, "Director dashboard"),
                        active_report=active_report, charts=overview(report) if report and not selected else None,
                        groups=detail_groups(selected) if selected else None,
-                       selected_circle=selected_circle, undated=undated)
+                       selected_circle=selected_circle, undated=undated, circle_cards=circle_cards)
 
 
 def filter_list(request, queryset, circle_field, search, *, case_scope=False):

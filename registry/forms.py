@@ -62,7 +62,8 @@ class EntryForm(forms.Form):
 
 
 class DirectorReportFilter(forms.Form):
-    circle = forms.ChoiceField(required=False, choices=[("", "All circles"), *Circle.choices])
+    circle = forms.ChoiceField(required=False, choices=[("", "All circles"), *Circle.choices],
+                               widget=forms.HiddenInput)
     start = forms.DateField(label="From", required=False, widget=forms.DateInput(attrs={"type": "date"}))
     end = forms.DateField(label="To", required=False, widget=forms.DateInput(attrs={"type": "date"}))
 

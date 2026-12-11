@@ -1,8 +1,8 @@
 """Build the Director's report from the PO/CA and NOVA registers."""
-from collections import Counter
+from collections import Counter, defaultdict
 from datetime import date
 
-from .models import Alert, Record, SheetRow
+from .models import Alert, Circle, Record, SheetRow
 from .sheet_engine import missing, norm, yes
 
 CATEGORIES = Record.Category.values
@@ -63,22 +63,20 @@ def arrest_source(register, values):
     return None, 0
 
 
-def section(key, groups, counts):
+def section(key, groups, tally):
     return {
         "key": key, "title": REPORTS[key], "groups": groups,
         "columns": [label for group, labels in groups for label in labels],
-        "rows": [(category, *(counts[category][label] for _, labels in groups for label in labels))
+        "rows": [(category, *(tally[key, category, label] for _, labels in groups for label in labels))
                  for category in CATEGORIES],
     }
 
 
-def build_report(circle, start=None, end=None):
+def build_report(circle, start=None, end=None, *, selected_circle=None):
     rows = SheetRow.objects.filter(deleted=False, sheet__in=("poca", "nova"))
     if circle:
         rows = rows.filter(circle=circle)
-    current = {category: Counter() for category in CATEGORIES}
-    totals = {category: Counter() for category in CATEGORIES}
-    counts = {source: {category: Counter() for category in CATEGORIES} for source in SOURCES}
+    tallies = defaultdict(Counter)
     alerts_seen = set()
     registered_alerts = set()
     registered_cases = set()
@@ -96,7 +94,9 @@ def build_report(circle, start=None, end=None):
         if category not in CATEGORIES:
             continue
         keys = ("D", "G", "I", "J") if is_nova else ("B", "F", "M", "N")
-        person = (row["circle"], category, identity(row, values, *keys))
+        row_circle = row["circle"]
+        person = (row_circle, category, identity(row, values, *keys))
+        tally = tallies[row_circle]
         if not is_nova and (case := case_identity(values.get("B"), values.get("M"))):
             registered_cases.add((row["circle"], category, case))
         if is_nova:
@@ -104,13 +104,13 @@ def build_report(circle, start=None, end=None):
                 registered_alerts.add((row["circle"], number))
             if in_range(as_date(values.get("C"))) and person not in alerts_seen:
                 alerts_seen.add(person)
-                counts["NOVA"][category]["Net alerts"] += 1
+                tally["nova", category, "Net alerts"] += 1
         elif (
             norm(values.get("T")) == "at large"
             and not any(yes(values.get(key)) for key in ("W", "AH", "AK"))
         ):
-            current[category]["At large"] += 1
-            current[category]["Missing CNIC"] += int(missing(values.get("F")))
+            tally["at-large", category, "At large"] += 1
+            tally["at-large", category, "Missing CNIC"] += int(missing(values.get("F")))
         status = norm(values.get("P" if is_nova else "T"))
         if not yes(values.get("Q" if is_nova else "W")) and status != "arrested":
             continue
@@ -137,7 +137,7 @@ def build_report(circle, start=None, end=None):
         "number", "record__case__circle", "record__category"
     ).iterator(chunk_size=500):
         if category in CATEGORIES and (alert_circle, norm(number)) not in registered_alerts:
-            counts["NOVA"][category]["Net alerts"] += 1
+            tallies[alert_circle]["nova", category, "Net alerts"] += 1
 
     approved = Record.objects.filter(approval=Record.Approval.APPROVED,
                                      status__in=(Record.Status.LARGE, Record.Status.ARRESTED))
@@ -151,57 +151,82 @@ def build_report(circle, start=None, end=None):
         if case:
             registered_cases.add(key)
         category = record.category
+        tally = tallies[record.case.circle]
         if record.status == Record.Status.LARGE:
-            current[category]["At large"] += 1
-            current[category]["Missing CNIC"] += int(not record.has_cnic)
+            tally["at-large", category, "At large"] += 1
+            tally["at-large", category, "Missing CNIC"] += int(not record.has_cnic)
         elif limited:
-            undated[category] += 1
+            undated[record.case.circle] += 1
         else:
-            totals[category]["Source unrecorded"] += 1
-            totals[category]["Total arrests"] += 1
+            tally["arrests", category, "Source unrecorded"] += 1
+            tally["arrests", category, "Total arrests"] += 1
 
-    for (_, category, _, day), event in arrests.items():
+    for (row_circle, category, _, day), event in arrests.items():
         if not in_range(day):
-            undated[category] += int(day is None)
+            undated[row_circle] += int(day is None)
             continue
+        tally = tallies[row_circle]
         source = event["source"]
-        totals[category][source or "Source unrecorded"] += 1
-        totals[category]["Total arrests"] += 1
+        tally["arrests", category, source or "Source unrecorded"] += 1
+        tally["arrests", category, "Total arrests"] += 1
         info = {key: item[0] for key, item in event["details"].items()}
         outcome = info.get("outcome")
         airport = info.get("airport_hit") == "Yes"
         if outcome:
-            totals[category][outcome] += 1
+            tally["arrests", category, outcome] += 1
         if airport:
-            totals[category]["Hit at airport"] += 1
+            tally["arrests", category, "Hit at airport"] += 1
         if source is None:
             continue
-        summary = counts[source][category]
-        summary["Arrested"] += 1
+        report_key = source.lower()
+        tally[report_key, category, "Arrested"] += 1
         for key in ("outcome", "arrest_type", "remand"):
             if key in info:
-                summary[info[key]] += 1
-        summary["Hit at airport"] += int(airport)
-        summary["Post-arrest bail"] += int(info.get("post_arrest_bail") == "Yes")
+                tally[report_key, category, info[key]] += 1
+        tally[report_key, category, "Hit at airport"] += int(airport)
+        tally[report_key, category, "Post-arrest bail"] += int(info.get("post_arrest_bail") == "Yes")
         if "challan" in info:
-            summary["Cases challaned"] += 1
-            summary["Challan " + info["challan"]] += 1
+            tally[report_key, category, "Cases challaned"] += 1
+            tally[report_key, category, "Challan " + info["challan"]] += 1
+
+    status_rows = [
+        ("At large", "at-large", "At large", "large"),
+        ("Arrests", "arrests", "Total arrests", "arrested"),
+        ("Missing CNIC", "at-large", "Missing CNIC", "missing"),
+        ("NOVA alerts", "nova", "Net alerts", "alerts"),
+    ]
+    cards = [
+        (name, [
+            (label, key, style, *(tallies[name][key, category, metric] for category in CATEGORIES))
+            for label, key, metric, style in status_rows
+        ])
+        for name in ([circle] if circle else Circle.values)
+    ]
+
+    if selected_circle:
+        tally = tallies[selected_circle]
+        undated_count = undated[selected_circle]
+    else:
+        tally = Counter()
+        for counts in tallies.values():
+            tally.update(counts)
+        undated_count = sum(undated.values())
 
     breakdown = (*SOURCES, "Convicted", "Acquitted", "Died", "Hit at airport", "Total arrests")
-    if any(total["Source unrecorded"] for total in totals.values()):
+    if any(tally["arrests", category, "Source unrecorded"] for category in CATEGORIES):
         breakdown = (*breakdown[:-1], "Source unrecorded", breakdown[-1])
     remand = ("Remand", REMAND)
     bail = ("", ("Post-arrest bail",))
     challans = ("Cases challaned", ("Challan Pre-arrest bail", "Challan Physical arrest"))
     arrest_types = ("Pre-arrest", "Physical arrest", "Acquitted", "Convicted", "Died", "Hit at airport")
     return [
-        section("at-large", [("", ("At large", "Missing CNIC"))], current),
-        section("arrests", [("", breakdown)], totals),
-        section("nova", [("", ("Net alerts", *arrest_types)), remand, bail, challans], counts["NOVA"]),
+        section("at-large", [("", ("At large", "Missing CNIC"))], tally),
+        section("arrests", [("", breakdown)], tally),
+        section("nova", [("", ("Net alerts", *arrest_types)), remand, bail, challans], tally),
         section("police", [("", ("Arrested", "Acquitted", "Convicted")), remand, bail,
-                                         ("", ("Cases challaned",))], counts["Police"]),
-        section("circle", [("", arrest_types), remand, bail, challans], counts["Circle"]),
-    ], sum(undated.values())
+                                         ("", ("Cases challaned",))], tally),
+        section("circle", [("", arrest_types), remand, bail, challans], tally),
+    ], undated_count, cards
 
 
 def overview(report):
