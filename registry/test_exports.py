@@ -33,7 +33,7 @@ class ExportTests(TestCase):
         self.assertEqual(res.status_code,200); self.assertTrue(res.content.startswith(b'%PDF'))
         self.assertEqual(self.client.get(reverse('workspace_export',args=['nb']),{'format':'pdf'}).status_code,403)
     def test_page_exports(self):
-        for page in ('dashboard','records','queue','cases','alerts'):
+        for page in ('records','queue','cases','alerts'):
             url=reverse(page)
             self.assertContains(self.client.get(url),'Export PDF')
             self.assertContains(self.client.get(url),'Export Excel')

@@ -11,7 +11,7 @@ A Django web app for reviewing the PO/CA, NOVA and Case Desk workflow on a compu
 
 Render allows one active Free Postgres database per workspace. If the workspace already has one, use a workspace with a free slot for this Blueprint. Free Postgres expires after 30 days and a Free web service can sleep after 15 minutes without traffic. PostgreSQL retains demo changes across web-service restarts while the database is active.
 
-The startup script runs migrations and seeds the accounts and data on the first start. Later starts preserve existing changes. Changing `DEMO_PASSWORD` after initialization does not change existing passwords. An Admin can change them individually under Administration → Users.
+The startup script runs migrations. It seeds fictional accounts and records only when `SEED_DEMO=1`. Changing `DEMO_PASSWORD` after initialization does not change existing passwords. An Admin can change them individually under Administration → Users.
 
 ## Demo accounts
 
@@ -25,10 +25,10 @@ The startup script runs migrations and seeds the accounts and data on the first 
 ## Try the workflow
 
 1. Sign in as `acc`. Select **Submit PO / CA**, choose a sample FIR and enter a fictional name. The record appears in **My Requests** as Pending.
-2. Sign in as `director`. Open **Approval Queue** to view the submission. The PO / CA Register shows approved records.
-3. Sign in as `admin1`. Open the pending record, choose **Approve** and save. The record now appears in the approved register and dashboard totals. You can also test **Return for correction** using another submission.
+2. Sign in as `admin1` and open **Approval queue**. Open the pending record, choose **Approve** and save. You can also test **Return for correction** using another submission.
+3. Sign in as `director` to view the aggregate **Arrest report** and apply a circle or date range.
 4. Sign in as `desk1` or `desk2`. Create or open a FIR case. Pick a circle and optionally an officer from that circle, save the assignment and add a follow-up entry. Both actions appear in the case history.
-5. Browse **NOVA Alerts** and filter Net or Duplicate alerts. Admins can manage the underlying NOVA entries from **Administration**.
+5. Sign in as an Admin or Circle User to add an alert in **NOVA alerts**. Choose **Arrest details** when there is an arrest to report.
 
 ## Local preview
 
@@ -50,52 +50,33 @@ Open the site's HTTPS URL on your phone or desktop. In Chrome or Edge, choose
 **Share → Add to Home Screen**. The installed app uses the same sign-in and
 requires a connection to the server.
 
-Django Administration opens at `/admin/` for authorized staff. The web app
+Django Administration opens at `/admin/` for Admin accounts. The web app
 continues to open at `/`.
 
 ## Demo scope
 
 This release includes the responsive web app, manual NOVA entries through Django Administration and synthetic seed data. Excel migration, native mobile builds, and Oracle production deployment are future work. MFA is deferred to the Oracle rollout.
 
-## Excel-style workspace release
+## Role dashboards
 
-The new Workbook navigation contains DATA POCA (40 columns), MISC DATA (23), NOVA ALERTS (28), IB-FIA DATA (12), Commitments (14), NB / Data Integration, and live summaries. The column labels are based on the two December 9 source workbooks. No personal records from those files are bundled. The existing PO/CA approval and case workflow is preserved as a **separate** register; its historical rows are not automatically merged with the new workbook. Production integration/migration needs an explicit verified mapping.
+| Role | Available screens |
+| --- | --- |
+| Director | Read-only PO / CA Arrest Report, with circle and date filters and report downloads |
+| Case Desk | FIR list, assignments and follow-up entries. Circle-scoped desks see only cases linked to their circle |
+| Circle User | Assigned circle's FIR cases and registers, plus the user's own PO / CA submissions |
+| Admin | All registers and FIR cases, approval queue, NB integration and Django Administration |
 
-- Admin can edit all workspace rows, circle users can edit their assigned circle, Director and Case Desk have read-only workspace access. NB is visible to Admin and Director only. Existing separate workflow permissions remain unchanged.
-- Add, edit and soft-delete rows; paste tab-separated ranges; search across fields, filter and sort columns, hide columns, copy filtered records, CSV export; explicit batch Save. Formula/derived fields are locked. Calculations update after Save. Each change records actor, action and revision; conflicting revisions reject the transaction.
-- Manual FIR numbers are accepted. Server rejects malformed dates, invalid choices, computed column updates and cross-circle edits.
-- No automatic import of confidential workbooks. No external intelligence/service integration, Excel VBA, arbitrary formula entry, pivot designer, native XLSX import/export, cross-workbook reconciliation, formatting editor or full Excel parity. The historical `ppt` tab contains no tabular rows and is not reproduced.
+PO / CA, NOVA, IB–FIA, miscellaneous, commitments and NB records open as lists with individual entry forms. The replacement uses the existing encrypted register data and retains audit entries and revision checking. Existing PO / CA submissions continue to use the approval queue.
 
-### Calculation decisions to verify before production
+The Director's report uses arrest dates for arrests, alert dates for NOVA net alerts, and current status for at-large totals. If a date filter is applied, undated arrests are excluded and counted separately on the report. The report uses the PO / CA and NOVA registers and includes approved submissions without a matching PO / CA register entry. The data-entry forms have optional arrest details for source, type, outcome, remand, airport hit, bail and challan. Historical details are counted when recorded.
 
-Backend implements CNIC status, duplicate flags, row numbering, date-derived years, court deletion/removal consistency, NOVA duplicate/net/arrest counts, POCA circle counts, and IB-FIA requisition counts. Unlike the source formulas' inconsistent fixed row ranges, calculations use all permitted rows. NOVA missing identifiers are treated as separate alerts; arrest deduplication is per circle (not global). At-large uses explicit current status and absence of arrest/deletion/removal flags; arrest totals use YES; available CNIC includes nonblank/non-NIL values even when invalid (status flags invalid numbers separately). IB-FIA officer totals use all saved rows, not the workbook's short fixed range. These are design decisions, not certified report equivalence. The NB page is a data integration date register; it does not apply dates as automatic summary cutoffs. Summaries are independent of grid search filters. Reconcile totals with approved business rules before using real data.
+Exports apply the current view's access and filters. This update has no new database migration.
 
-### Test locally
-
-Run `python manage.py migrate`, `python manage.py check`, `python manage.py test registry`, `python manage.py collectstatic --noinput`. The original startup script seeds fictional legacy demo accounts. To populate the new workbook with fictional examples, run `python manage.py seed_workspace_demo` explicitly after demo accounts exist. It never overwrites existing workspace rows. Do not run demo seed on a production system. Use unique passwords, reviewed access controls, secure infrastructure, backups and deployment tests before real sensitive records are added. No confidential source workbook is bundled.
-
-## PDF and Excel exports
-
-Every user-facing workbook register, live summary, dashboard, register list,
-approval list, case detail and PO/CA record detail has Export PDF and Export Excel.
-Install the updated `requirements.txt` before running the app. No migration is
-required for this update. Exports are generated on the server and use the same
-role and circle checks as the corresponding screens. Workspace exports include
-all saved matching rows and all columns (not just the current page), honor
-search/column filters and selected sort, and default to circle then record ID.
-Summary exports reflect all permitted saved rows, not grid filters. Save or
-discard edits first. Excel is real XLSX with frozen headers, filters and textual
-identifiers (including leading zeros); user-entered formulas are exported as
-literal text. PDF uses A3 landscape, repeat headers and numbered column groups
-for wide sheets; match report row numbers between groups. The underlying
-workbook calculations and approval workflows are unchanged. Long Excel text is
-preserved in cells even when row height is capped. PDF font coverage depends
-on installed fonts; Urdu/Arabic shaping has not been validated. Reports contain
-confidential data; handle downloads according to authorized office procedures.
+For local validation, set the encryption key and run `python manage.py check` and `python manage.py test registry`.
 
 ### Personal account settings (AMS-style)
 
-The top-right account menu is available to every existing application role, including superusers. It opens the profile and password change pages or signs out. Users may upload/remove their own JPEG/PNG/WebP picture (5 MB input limit, resized to 512 px maximum, re-encoded without image metadata). The image is served only to the authenticated account itself and stored in the database so it survives Render's ephemeral filesystem. Dark, Light and Slate teal settings are persisted per account and updated without reloading the workbook. Password changes require the existing password, matching new passwords and the configured minimum length, and retain the current authenticated session. None of these endpoints alter role or circle assignments.
+The top-right account menu is available to every existing application role, including superusers. It opens the profile and password change pages or signs out. Users may upload/remove their own JPEG/PNG/WebP picture (5 MB input limit, resized to 512 px maximum, re-encoded without image metadata). The image is served only to the authenticated account itself and stored in the database so it survives Render's ephemeral filesystem. Dark, Light and Slate teal settings are persisted per account and updated without reloading the page. Password changes require the existing password, matching new passwords and the configured minimum length, and retain the current authenticated session. None of these endpoints alter role or circle assignments.
 
 For an existing installation, install the updated requirements, run `python manage.py migrate` (migration `0003_account_settings` creates a separate table), and run `python manage.py collectstatic --noinput`. No reseeding is necessary. To test the changes run `python manage.py test registry.test_account registry.test_workspace registry.test_exports`.
 

@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }} · {{ register }}{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><a class="text-link" href="{% url 'workspace' key %}">{{ register }}</a><h1>{{ title }}</h1></div>
+</div>
+<form class="panel register-form" method="post">
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  {% for field in form.hidden_fields %}{{ field }}{{ field.errors }}{% endfor %}
+  {% include 'register_fields.html' with fields=primary %}
+  {% if report_fields %}
+  <details {% if form.errors %}open{% endif %}>
+    <summary>Arrest details</summary>
+    {% include 'register_fields.html' with fields=report_fields %}
+  </details>
+  {% endif %}
+  {% if more %}
+  <details {% if form.errors %}open{% endif %}>
+    <summary>Additional information</summary>
+    {% include 'register_fields.html' with fields=more %}
+  </details>
+  {% endif %}
+  <div class="report-actions"><button class="button primary" type="submit">Save entry</button><a class="button subtle" href="{% url 'workspace' key %}">Cancel</a></div>
+</form>
+{% endblock %}

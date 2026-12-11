@@ -18,23 +18,27 @@
     <a href="{% url 'dashboard' %}" class="brand">{% include 'radar_emblem.html' with emblem_class='radar-brand' %}<span>POCA &amp; NOVA<small>Case management</small></span></a>
     <button type="button" class="mobile-nav-toggle" aria-expanded="false" aria-controls="main-navigation" hidden>Menu</button>
     <nav id="main-navigation" aria-label="Main navigation">
-      <a {% if page == 'dashboard' %}aria-current="page"{% endif %} href="{% url 'dashboard' %}">Overview</a>
-      <span class="nav-section">WORKBOOK</span>
-      <a href="{% url 'workspace' 'poca' %}" {% if page == 'workspace-poca' %}aria-current="page"{% endif %}>DATA POCA</a>
-      <a href="{% url 'workspace' 'poca' %}?view=summary">SUMMARY POCA</a>
-      <a href="{% url 'workspace' 'misc' %}" {% if page == 'workspace-misc' %}aria-current="page"{% endif %}>MISC DATA</a>
-      <a href="{% url 'workspace' 'nova' %}" {% if page == 'workspace-nova' %}aria-current="page"{% endif %}>NOVA ALERTS</a>
-      <a href="{% url 'workspace' 'nova' %}?view=summary">NOVA SUMMARY</a>
-      <a href="{% url 'workspace' 'ib' %}" {% if page == 'workspace-ib' %}aria-current="page"{% endif %}>IB-FIA DATA</a>
-      <a href="{% url 'workspace' 'ib' %}?view=summary">IB-FIA SUMMARY</a>
-      <a href="{% url 'workspace' 'commitments' %}">Commitments</a>
-      {% if role == 'Admin' or role == 'Director' %}<a href="{% url 'workspace' 'nb' %}">NB / Integration</a>{% endif %}
-      <span class="nav-section">REVIEW WORKFLOW</span>
-      <a {% if page == 'records' %}aria-current="page"{% endif %} href="{% url 'records' %}">PO / CA Register</a>
-      {% if role != 'Case Desk' %}<a {% if page == 'queue' %}aria-current="page"{% endif %} href="{% url 'queue' %}?state=pending">{% if role == 'Circle User' %}My Requests{% else %}Approval Queue{% endif %}</a>{% endif %}
-      <a {% if page == 'alerts' %}aria-current="page"{% endif %} href="{% url 'alerts' %}">NOVA Alerts</a>
-      <a {% if page == 'cases' %}aria-current="page"{% endif %} href="{% url 'cases' %}">Case Desk</a>
-      {% if role == 'Admin' %}<a href="{% url 'admin:index' %}">Administration</a>{% endif %}
+      <a {% if page == 'dashboard' %}aria-current="page"{% endif %} href="{% url 'dashboard' %}">{% if role == 'Director' %}Arrest report{% else %}Overview{% endif %}</a>
+      {% if role != 'Director' %}
+        {% if role != 'Case Desk' %}
+          <a {% if page == 'queue' %}aria-current="page"{% endif %} href="{% url 'queue' %}{% if role == 'Admin' %}?state=pending{% endif %}">{% if role == 'Admin' %}Approval queue{% else %}My requests{% endif %}</a>
+        {% endif %}
+        <a {% if page == 'cases' %}aria-current="page"{% endif %} href="{% url 'cases' %}">FIR cases</a>
+        {% if role == 'Case Desk' %}
+          <a href="{% url 'create_case' %}">New FIR case</a>
+        {% else %}
+          <span class="nav-section">REGISTERS</span>
+          <a href="{% url 'workspace' 'poca' %}" {% if page == 'register-poca' %}aria-current="page"{% endif %}>PO / CA</a>
+          <a href="{% url 'workspace' 'nova' %}" {% if page == 'register-nova' %}aria-current="page"{% endif %}>NOVA alerts</a>
+          <a href="{% url 'workspace' 'ib' %}" {% if page == 'register-ib' %}aria-current="page"{% endif %}>IB–FIA requisitions</a>
+          <a href="{% url 'workspace' 'misc' %}" {% if page == 'register-misc' %}aria-current="page"{% endif %}>Miscellaneous records</a>
+          <a href="{% url 'workspace' 'commitments' %}" {% if page == 'register-commitments' %}aria-current="page"{% endif %}>Commitments</a>
+          {% if role == 'Admin' %}
+            <a href="{% url 'workspace' 'nb' %}" {% if page == 'register-nb' %}aria-current="page"{% endif %}>NB integration</a>
+            <a href="{% url 'admin:index' %}">Administration</a>
+          {% endif %}
+        {% endif %}
+      {% endif %}
     </nav>
     <div class="sidebar-foot">FIA Lahore Zone · POCA &amp; NOVA</div>
   </aside>

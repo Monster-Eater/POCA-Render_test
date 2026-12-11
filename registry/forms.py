@@ -42,6 +42,12 @@ class AssignmentForm(forms.Form):
     )
     officer = forms.ModelChoiceField(queryset=Officer.objects.order_by("circle", "pk"), required=False)
 
+    def __init__(self, *args, scope=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        if scope:
+            self.fields["assigned_circle"].choices = [("", "Unassigned"), (scope, scope)]
+            self.fields["officer"].queryset = self.fields["officer"].queryset.filter(circle=scope)
+
     def clean(self):
         cleaned = super().clean()
         officer = cleaned.get("officer")
@@ -53,3 +59,21 @@ class AssignmentForm(forms.Form):
 class EntryForm(forms.Form):
     text = forms.CharField(label="Follow-up entry", max_length=500,
                            widget=forms.Textarea(attrs={"rows": 3}))
+
+
+class DirectorReportFilter(forms.Form):
+    circle = forms.ChoiceField(required=False, choices=[("", "All circles"), *Circle.choices])
+    start = forms.DateField(label="From", required=False, widget=forms.DateInput(attrs={"type": "date"}))
+    end = forms.DateField(label="To", required=False, widget=forms.DateInput(attrs={"type": "date"}))
+
+    def __init__(self, *args, scope=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        if scope:
+            self.fields.pop("circle")
+
+    def clean(self):
+        data = super().clean()
+        start, end = data.get("start"), data.get("end")
+        if start and end and end < start:
+            self.add_error("end", "Choose an end date on or after the start date.")
+        return data

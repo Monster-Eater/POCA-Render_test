@@ -4,7 +4,7 @@
   let busy = false;
   const reportURL = (raw) => {
     const url = new URL(raw, location.href);
-    return url.origin === location.origin && (supported.has(url.searchParams.get('format')) || /^\/workbook\/[^/]+\/export\/$/.test(url.pathname));
+    return url.origin === location.origin && (supported.has(url.searchParams.get('format')) || /^\/registers\/[^/]+\/export\/$/.test(url.pathname));
   };
   async function download(url, method = 'GET', data = null) {
     if (busy) { alert('A report is already being prepared.'); return; }

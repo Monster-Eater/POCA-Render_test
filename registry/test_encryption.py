@@ -17,7 +17,8 @@ class EncryptionTests(TestCase):
 
     def raw(self, table, field, pk):
         with connection.cursor() as cursor:
-            cursor.execute(f'SELECT {field} FROM {table} WHERE id = %s', [pk])
+            quote = connection.ops.quote_name
+            cursor.execute(f'SELECT {quote(field)} FROM {quote(table)} WHERE id = %s', [pk])
             return cursor.fetchone()[0]
 
     def test_workbook_encrypted_read_write_and_values(self):

@@ -8,7 +8,7 @@ from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.cache import never_cache
 
-from .forms import AssignmentForm, CaseForm, EntryForm, RecordForm, ReviewForm
+from .forms import AssignmentForm, CaseForm, DirectorReportFilter, EntryForm, RecordForm, ReviewForm
 from .models import Alert, Case, CaseEntry, Circle, Profile, Record, Review
 
 
@@ -18,7 +18,7 @@ def access(request):
         return "Admin", None
     profile = getattr(user, "profile", None)
     if profile and profile.role in Profile.Role.values:
-        if profile.role != Profile.Role.CIRCLE or profile.circle in Circle.values:
+        if profile.circle in Circle.values or (not profile.circle and profile.role != Profile.Role.CIRCLE):
             return profile.get_role_display(), profile.circle or None
     raise PermissionDenied
 
@@ -48,49 +48,52 @@ def health(request):
 @never_cache
 def dashboard(request):
     role, circle = access(request)
-    approved = scoped(Record.objects.filter(approval=Record.Approval.APPROVED), "case__circle", circle)
-    alerts = scoped(Alert.objects.filter(record__approval=Record.Approval.APPROVED),
-                    "record__case__circle", circle)
+    if role == "Director":
+        return director_dashboard(request, circle)
     cases = visible_cases(Case.objects.all(), circle)
-    cards = [
-        ("Approved records", approved.count(), "records", ""),
-        ("At large", approved.filter(status=Record.Status.LARGE).count(), "records", "?status=large"),
-        ("Arrests", approved.filter(status=Record.Status.ARRESTED).count(), "records", "?status=arrested"),
-        ("Missing CNIC", approved.filter(has_cnic=False).count(), "records", "?cnic=missing"),
-        ("NOVA alerts", alerts.count(), "alerts", ""),
-        ("Duplicate alerts", alerts.filter(duplicate=True).count(), "alerts", "?kind=duplicate"),
-        ("Net alerts", alerts.filter(duplicate=False).count(), "alerts", "?kind=net"),
-        ("Unassigned cases", cases.filter(assigned_circle="").count(), "cases", "?assignment=unassigned"),
-    ]
-    if role != "Case Desk":
-        pending = Record.objects.filter(approval=Record.Approval.PENDING)
+    if role == "Case Desk":
+        title = "Case Desk"
+        cards = [
+            ("All FIR cases", cases.count(), "cases", ""),
+            ("Awaiting assignment", cases.filter(assigned_circle="").count(), "cases", "?assignment=unassigned"),
+            ("Assigned", cases.exclude(assigned_circle="").count(), "cases", "?assignment=assigned"),
+        ]
+    else:
+        requests = scoped(Record.objects.all(), "case__circle", circle)
         if role == "Circle User":
-            pending = pending.filter(case__circle=circle, submitted_by=request.user)
-        cards.insert(1, ("Pending approval", pending.count(), "queue", "?state=pending"))
-    circles = [
-        (value,
-         approved.filter(case__circle=value).count(),
-         approved.filter(case__circle=value, status=Record.Status.LARGE).count(),
-         approved.filter(case__circle=value, status=Record.Status.ARRESTED).count(),
-         alerts.filter(record__case__circle=value).count())
-        for value in ([circle] if circle else Circle.values)
-    ]
-    from .models import SheetRow
-    from .sheet_engine import SCHEMA
-    workbook_cards = []
-    for key, spec in SCHEMA.items():
-        if key == 'nb' and role not in ('Admin', 'Director'):
-            continue
-        entries = scoped(SheetRow.objects.filter(sheet=key, deleted=False), 'circle', circle)
-        workbook_cards.append((key, spec['title'], entries.count()))
-    if request.GET.get('format'):
-        from .exports import response, section
-        return response(request,'Dashboard Overview',[
-            section('Workbook registers',['Register','Records'],[(label,count) for _,label,count in workbook_cards]),
-            section('Approval workflow',['Indicator','Count'],[(label,value) for label,value,_,_ in cards]),
-            section('Circle summary',['Circle','Approved','At large','Arrests','NOVA alerts'],sorted(circles))
-        ],request.GET['format'])
-    return render_page(request, "dashboard.html", page="dashboard", cards=cards, circles=circles, workbook_cards=workbook_cards)
+            requests = requests.filter(submitted_by=request.user)
+        title = f"{circle} workspace" if circle else "Administration"
+        cards = [
+            ("Pending approval", requests.filter(approval=Record.Approval.PENDING).count(), "queue", "?state=pending"),
+            ("Returned for correction", requests.filter(approval=Record.Approval.RETURNED).count(), "queue", "?state=returned"),
+            ("FIR cases", cases.count(), "cases", ""),
+        ]
+    return render_page(request, "dashboard.html", page="dashboard", title=title, cards=cards,
+                       recent_cases=cases.select_related("officer")[:8] if role == "Case Desk" else None)
+
+
+def director_dashboard(request, scope):
+    from .arrest_report import build_report
+    from .exports import response, section
+
+    filters = DirectorReportFilter(request.GET, scope=scope)
+    report = []
+    undated = 0
+    selected_circle = scope
+    if filters.is_valid():
+        selected_circle = scope or filters.cleaned_data.get("circle")
+        report, undated = build_report(selected_circle, filters.cleaned_data.get("start"), filters.cleaned_data.get("end"))
+        if request.GET.get("format"):
+            sections = [section(table["title"], ["Type", *table["columns"]], table["rows"]) for table in report]
+            start = filters.cleaned_data.get("start")
+            end = filters.cleaned_data.get("end")
+            period = f"{start or 'Any start date'} to {end or 'Any end date'}"
+            note = f"{selected_circle or 'All circles'} · {period}. At-large counts reflect current status."
+            if undated:
+                note += f" {undated} arrests without a saved date are outside this report."
+            return response(request, "PO / CA Arrest Report", sections, request.GET["format"], note)
+    return render_page(request, "director.html", page="dashboard", filters=filters, report=report,
+                       selected_circle=selected_circle, undated=undated)
 
 
 def filter_list(request, queryset, circle_field, search, *, case_scope=False):
@@ -99,7 +102,7 @@ def filter_list(request, queryset, circle_field, search, *, case_scope=False):
     query = request.GET.get("q", "").strip()[:100]
     queryset = visible_cases(queryset, scope) if case_scope else scoped(queryset, circle_field, scope)
     if circle in Circle.values:
-        queryset = queryset.filter(**{circle_field: circle})
+        queryset = visible_cases(queryset, circle) if case_scope else queryset.filter(**{circle_field: circle})
     if query:
         # Ciphertext cannot be substring-searched in SQL. First scope access,
         # then search only the already-authorized decrypted records.
@@ -115,6 +118,8 @@ def filter_list(request, queryset, circle_field, search, *, case_scope=False):
 
 def listing(request, mode):
     role, circle = access(request)
+    if role == "Director" or (role == "Case Desk" and mode != "cases"):
+        raise PermissionDenied
     title, caption = {
         "records": ("PO / CA Register", "Approved records by circle and current status."),
         "queue": ("Approval Queue", "Submissions awaiting a decision and recent review outcomes."),
@@ -132,8 +137,6 @@ def listing(request, mode):
             if request.GET.get("cnic") == "missing":
                 queryset = queryset.filter(has_cnic=False)
         else:
-            if role == "Case Desk":
-                raise PermissionDenied
             if role == "Circle User":
                 queryset = queryset.filter(submitted_by=request.user)
             options = Record.Approval.choices
@@ -144,6 +147,8 @@ def listing(request, mode):
         queryset = Case.objects.select_related("officer")
         if request.GET.get("assignment") == "unassigned":
             queryset = queryset.filter(assigned_circle="")
+        elif request.GET.get("assignment") == "assigned":
+            queryset = queryset.exclude(assigned_circle="")
         queryset = filter_list(request, queryset, "circle", ["fir", "title", "officer__name"], case_scope=True)
     else:
         queryset = Alert.objects.filter(record__approval=Record.Approval.APPROVED).select_related("record__case")
@@ -196,9 +201,9 @@ def alerts(request):
 @never_cache
 def record_detail(request, pk):
     role, circle = access(request)
+    if role not in ("Admin", "Circle User"):
+        raise PermissionDenied
     records = scoped(Record.objects.select_related("case", "submitted_by"), "case__circle", circle)
-    if role == "Case Desk":
-        records = records.filter(approval=Record.Approval.APPROVED)
     if role == "Circle User":
         records = records.filter(Q(approval=Record.Approval.APPROVED) | Q(submitted_by=request.user))
     record = get_object_or_404(records, pk=pk)
@@ -218,7 +223,7 @@ def record_detail(request, pk):
             else:
                 messages.error(request, "This submission has already been reviewed.")
             return redirect("record_detail", pk=pk)
-    show_history = role in ("Admin", "Director") or record.submitted_by_id == request.user.pk
+    show_history = role == "Admin" or record.submitted_by_id == request.user.pk
     if request.method=='GET' and request.GET.get('format'):
         from .exports import response, section
         sections=[section('Record details',['Field','Value'],[
@@ -268,12 +273,14 @@ def submit_record(request, pk=None):
 @never_cache
 def case_detail(request, pk):
     role, circle = access(request)
+    if role == "Director":
+        raise PermissionDenied
     case = get_object_or_404(visible_cases(Case.objects.select_related("officer"), circle), pk=pk)
     can_edit = role in ("Admin", "Case Desk")
     action = request.POST.get("action") if request.method == "POST" else None
     assignment = AssignmentForm(
         request.POST if action == "assign" else None,
-        initial={"assigned_circle": case.assigned_circle, "officer": case.officer},
+        initial={"assigned_circle": case.assigned_circle, "officer": case.officer}, scope=circle,
     )
     entry = EntryForm(request.POST if action == "entry" else None)
     if request.method == "POST":
@@ -281,7 +288,7 @@ def case_detail(request, pk):
             raise PermissionDenied
         if action == "assign" and assignment.is_valid():
             with transaction.atomic():
-                current = Case.objects.select_for_update().get(pk=pk)
+                current = get_object_or_404(visible_cases(Case.objects.select_for_update(), circle), pk=pk)
                 old = assignment_label(current.assigned_circle, current.officer)
                 new = assignment_label(**assignment.cleaned_data)
                 if (current.assigned_circle, current.officer) != (
@@ -290,9 +297,13 @@ def case_detail(request, pk):
                     Case.objects.filter(pk=pk).update(**assignment.cleaned_data)
                     CaseEntry.objects.create(case=current, actor=request.user, text=f"Assignment: {old} → {new}")
                     messages.success(request, "Assignment saved.")
+            if circle and circle not in (current.circle, assignment.cleaned_data["assigned_circle"]):
+                return redirect("cases")
             return redirect("case_detail", pk=pk)
         if action == "entry" and entry.is_valid():
-            CaseEntry.objects.create(case=case, actor=request.user, **entry.cleaned_data)
+            with transaction.atomic():
+                current = get_object_or_404(visible_cases(Case.objects.select_for_update(), circle), pk=pk)
+                CaseEntry.objects.create(case=current, actor=request.user, **entry.cleaned_data)
             messages.success(request, "Case entry added.")
             return redirect("case_detail", pk=pk)
         if action not in ("assign", "entry"):
@@ -312,10 +323,12 @@ def assignment_label(assigned_circle, officer):
 @login_required
 @never_cache
 def create_case(request):
-    role, _ = access(request)
+    role, circle = access(request)
     if role not in ("Admin", "Case Desk"):
         raise PermissionDenied
-    form = CaseForm(request.POST if request.method == "POST" else None)
+    form = CaseForm(request.POST if request.method == "POST" else None, initial={"circle": circle})
+    if circle:
+        form.fields["circle"].disabled = True
     if request.method == "POST" and form.is_valid():
         try:
             with transaction.atomic():

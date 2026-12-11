@@ -1,0 +1,133 @@
+from django.contrib.auth import get_user_model
+from django.test import TestCase
+from django.urls import reverse
+
+from .models import Case, Officer, Profile, Record, SheetAudit, SheetRow
+
+
+class RoleReportTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        User = get_user_model()
+        cls.admin = User.objects.create_superuser("admin")
+        cls.director = User.objects.create_user("director", is_staff=True)
+        Profile.objects.create(user=cls.director, role="director")
+        cls.desk = User.objects.create_user("desk")
+        Profile.objects.create(user=cls.desk, role="desk", circle="ACC")
+        cls.circle = User.objects.create_user("circle")
+        Profile.objects.create(user=cls.circle, role="circle", circle="ACC")
+        cls.acc_case = Case.objects.create(circle="ACC", fir="12/26", title="ACC case")
+        cls.cbc_case = Case.objects.create(circle="CBC", fir="34/26", title="CBC confidential case")
+        Officer.objects.create(circle="CBC", name="CBC confidential officer")
+        cls.cbc_row = cls.row("poca", "CBC", {"B": "CBC confidential person", "C": "CA", "T": "At Large"})
+        cls.record = Record.objects.create(case=cls.acc_case, name="Pending person", category="PO",
+                                           submitted_by=cls.admin)
+
+    @classmethod
+    def row(cls, register, circle, values, **extra):
+        scope_key = "O" if register == "poca" else "K"
+        return SheetRow.objects.create(sheet=register, circle=circle, created_by=cls.admin,
+                                       values={**values, scope_key: circle}, **extra)
+
+    def test_director_has_aggregate_report_only(self):
+        self.client.force_login(self.director)
+        report = self.client.get(reverse("dashboard"))
+        self.assertContains(report, "PO / CA Arrest Report")
+        self.assertContains(report, "Circle arrest summary")
+        self.assertNotContains(report, "CBC confidential person")
+        self.assertNotContains(report, "Approval queue")
+        self.assertNotContains(report, "/registers/")
+        for url in (
+            reverse("workspace", args=["poca"]), reverse("workspace_api", args=["poca"]),
+            reverse("workspace_export", args=["poca"]), reverse("workspace_create", args=["poca"]),
+            reverse("workspace_edit", args=["poca", self.cbc_row.pk]),
+            reverse("records"), reverse("queue"), reverse("alerts"), reverse("cases"),
+            reverse("record_detail", args=[self.record.pk]), reverse("case_detail", args=[self.acc_case.pk]),
+        ):
+            with self.subTest(url=url):
+                self.assertEqual(self.client.get(url, {"format": "xlsx"}).status_code, 403)
+        self.assertEqual(self.client.post(reverse("workspace_api", args=["poca"]), {}).status_code, 403)
+        self.assertRedirects(self.client.get(reverse("admin:index")), "/admin/login/?next=/admin/")
+        self.assertEqual(self.client.get(reverse("dashboard"), {"format": "pdf"}).content[:4], b"%PDF")
+        self.assertEqual(self.client.get(reverse("dashboard"), {"format": "xlsx"}).content[:2], b"PK")
+
+    def test_report_counts_and_date_filter(self):
+        same = {"C": "PO", "B": "Arrested person", "F": "0000000000001", "W": "YES", "Y": "2026-10-03"}
+        self.row("poca", "ACC", {**same, "arrest_source": "NOVA", "remand": "2–4 days",
+                                 "arrest_type": "Physical arrest", "airport_hit": "Yes", "outcome": "Convicted",
+                                 "post_arrest_bail": "Yes", "challan": "Physical arrest"})
+        self.row("nova", "ACC", {"E": "PO", "G": same["F"], "C": "2026-10-03", "Q": "YES", "S": same["Y"]})
+        self.row("nova", "ACC", {"E": "PO", "G": same["F"], "C": "2026-10-04"})
+        self.row("poca", "ACC", {"C": "PO", "T": "At Large", "F": "NIL"})
+        self.row("poca", "ACC", {"C": "PO", "W": "YES", "AA": "FIA"})
+        self.row("poca", "ACC", {"C": "PO", "W": "YES", "Y": "2026-11-03", "AA": "Police"})
+        self.row("poca", "ACC", {"C": "PO", "W": "YES", "Y": "2026-10-03"}, deleted=True)
+        Record.objects.create(case=self.acc_case, name="Approved without register entry", category="CA",
+                              approval="approved", has_cnic=True, submitted_by=self.admin)
+        self.client.force_login(self.director)
+        url = reverse("dashboard")
+        result = self.client.get(url, {"circle": "ACC", "start": "2026-10-01", "end": "2026-10-31"})
+        self.assertEqual(result.context["undated"], 1)
+        current, totals, nova, police, circle = [
+            dict(zip(table["columns"], table["rows"][0][1:])) for table in result.context["report"]
+        ]
+        self.assertEqual(current, {"At large": 1, "Missing CNIC": 1})
+        self.assertEqual(result.context["report"][0]["rows"][1], ("CA", 1, 0))
+        self.assertEqual(totals["Total arrests"], 1)
+        self.assertEqual(totals["Convicted"], 1)
+        self.assertEqual(nova["Net alerts"], 1)
+        for label in ("Physical arrest", "2–4 days", "Hit at airport", "Post-arrest bail", "Challan Physical arrest"):
+            self.assertEqual(nova[label], 1)
+        self.assertEqual(police["Arrested"], 0)
+        self.assertEqual(circle["Pre-arrest"], 0)
+        invalid = self.client.get(url, {"start": "2026-12-01", "end": "2026-11-01", "format": "xlsx"})
+        self.assertContains(invalid, "Choose an end date on or after the start date.")
+        self.director.profile.circle = "ACC"
+        self.director.profile.save(update_fields=["circle"])
+        scoped = self.client.get(url, {"circle": "CBC"})
+        self.assertEqual(scoped.context["selected_circle"], "ACC")
+
+    def test_desk_shows_only_scoped_fir_work(self):
+        self.client.force_login(self.desk)
+        home = self.client.get(reverse("dashboard"))
+        self.assertContains(home, "Recent FIR cases")
+        self.assertContains(home, "ACC case")
+        self.assertNotContains(home, "CBC confidential case")
+        self.assertEqual(self.client.get(reverse("cases")).status_code, 200)
+        self.assertEqual(self.client.get(reverse("case_detail", args=[self.cbc_case.pk])).status_code, 404)
+        self.assertNotContains(self.client.get(reverse("case_detail", args=[self.acc_case.pk])),
+                               "CBC confidential officer")
+        for name, args in (("queue", []), ("records", []), ("alerts", []), ("workspace", ["poca"])):
+            self.assertEqual(self.client.get(reverse(name, args=args)).status_code, 403)
+        result = self.client.post(reverse("create_case"), {"fir": "NEW/26", "title": "New case", "circle": "CBC"})
+        self.assertEqual(result.status_code, 302)
+        self.assertEqual(Case.objects.latest("pk").circle, "ACC")
+
+    def test_circle_register_entry_and_admin_scope(self):
+        self.client.force_login(self.circle)
+        register = reverse("workspace", args=["poca"])
+        self.assertNotContains(self.client.get(register), "CBC confidential person")
+        self.assertEqual(self.client.get(reverse("workspace_edit", args=["poca", self.cbc_row.pk])).status_code, 404)
+        self.assertEqual(self.client.get(reverse("workspace", args=["nb"])).status_code, 403)
+        self.assertNotContains(self.client.get(reverse("queue")), "Pending person")
+        self.assertContains(self.client.get(reverse("dashboard")), "My requests")
+        create = reverse("workspace_create", args=["poca"])
+        self.assertContains(self.client.get(create), "Arrest details")
+        payload = {"B": "Test name", "C": "CA", "M": "FIR/123", "W": "YES", "Y": "2026-10-03",
+                   "arrest_source": "Police", "remand": "Nil", "O": "CBC"}
+        self.assertRedirects(self.client.post(create, payload), register)
+        row = SheetRow.objects.get(circle="ACC", sheet="poca")
+        self.assertEqual(row.values["O"], "ACC")
+        self.assertEqual(row.values["remand"], "Nil")
+        edit = reverse("workspace_edit", args=["poca", row.pk])
+        self.assertContains(self.client.get(edit), "Test name")
+        self.assertRedirects(self.client.post(edit, {**payload, "revision": "1", "remand": "5–6 days"}), register)
+        self.assertContains(self.client.post(edit, {**payload, "revision": "1"}), "changed while you were editing")
+        row.refresh_from_db()
+        self.assertEqual(row.values["remand"], "5–6 days")
+        self.assertEqual(list(SheetAudit.objects.filter(row=row).values_list("action", flat=True)), ["create", "update"])
+        self.assertNotContains(self.client.get(register, {"q": "CBC confidential person"}), "CBC confidential case")
+        self.client.force_login(self.admin)
+        self.assertContains(self.client.get(register), "CBC confidential person")
+        self.assertContains(self.client.get(reverse("queue")), "Pending person")
+        self.assertEqual(self.client.get(reverse("admin:index")).status_code, 200)

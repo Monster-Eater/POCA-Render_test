@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}PO / CA Arrest Report{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <h1>PO / CA Arrest Report</h1>
+  {% if report %}{% include 'report_actions.html' %}{% endif %}
+</div>
+<section class="panel report-filter" aria-label="Report filters">
+  <form method="get" class="filters">
+    {% for field in filters %}
+    <label>{{ field.label }} {{ field }}{{ field.errors }}</label>
+    {% endfor %}
+    <button class="button primary" type="submit">Apply</button>
+    <a class="button subtle" href="{% url 'dashboard' %}">Reset</a>
+  </form>
+</section>
+{% if report %}
+<div class="report-scope">
+  <strong>{{ selected_circle|default:"All circles" }}</strong>
+  {% if filters.cleaned_data.start or filters.cleaned_data.end %}
+    <span>{{ filters.cleaned_data.start|date:"d M Y"|default:"Earliest" }} to {{ filters.cleaned_data.end|date:"d M Y"|default:"Latest" }}</span>
+  {% else %}<span>All dates</span>{% endif %}
+</div>
+{% if undated %}<p class="muted">{{ undated }} arrest{{ undated|pluralize }} without a saved arrest date excluded from this date range.</p>{% endif %}
+<div class="report-panels">
+{% for table in report %}
+  <section class="panel" aria-labelledby="report-{{ forloop.counter }}">
+    <div class="panel-title"><h2 id="report-{{ forloop.counter }}">{{ table.title }}</h2></div>
+    {% if forloop.first %}<p class="report-note muted">Current status across the selected circle scope.</p>{% endif %}
+    <div class="table-scroll report-scroll" tabindex="0" role="region" aria-labelledby="report-{{ forloop.counter }}">
+      <table class="arrest-report">
+        <thead>
+          <tr><th scope="col" rowspan="2">Type</th>
+          {% for group, labels in table.groups %}
+            {% if group %}<th scope="colgroup" colspan="{{ labels|length }}">{{ group }}</th>
+            {% else %}{% for label in labels %}<th scope="col" rowspan="2">{{ label }}</th>{% endfor %}{% endif %}
+          {% endfor %}</tr>
+          <tr>{% for group, labels in table.groups %}{% if group %}{% for label in labels %}<th scope="col">{% if 'Challan ' in label %}{{ label|cut:'Challan ' }}{% else %}{{ label }}{% endif %}</th>{% endfor %}{% endif %}{% endfor %}</tr>
+        </thead>
+        <tbody>
+          {% for row in table.rows %}
+          <tr>{% for cell in row %}{% if forloop.first %}<th scope="row">{{ cell }}</th>{% else %}<td>{{ cell }}</td>{% endif %}{% endfor %}</tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% endfor %}
+</div>
+<p class="muted">Arrest details such as remand and challans are counted when recorded.</p>
+{% endif %}
+{% endblock %}

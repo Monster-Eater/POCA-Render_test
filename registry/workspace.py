@@ -1,26 +1,72 @@
 import json,re
 from datetime import date
+from django import forms
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.paginator import Paginator
 from django.db import transaction
 from django.http import JsonResponse, Http404, HttpResponseBadRequest
-from django.shortcuts import render
+from django.shortcuts import get_object_or_404, redirect
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
+from .arrest_report import REPORT_FIELDS
 from .views import access, render_page
 from .models import SheetRow,SheetAudit
 from .sheet_engine import SCHEMA,CIRCLES,calculate,summaries
 
 
-def permitted(request,key):
-    if key not in SCHEMA: raise Http404
-    role,circle=access(request)
-    if key=='nb' and role not in ('Admin','Director'): raise PermissionDenied
-    return role,circle, role=='Admin' or (role=='Circle User' and key!='nb')
+REGISTER_TITLES = {
+    "poca": "PO / CA register",
+    "nova": "NOVA alerts",
+    "misc": "Miscellaneous records",
+    "ib": "IB–FIA requisitions",
+    "commitments": "Commitments",
+    "nb": "NB integration",
+}
+LIST_COLUMNS = {
+    "poca": (("B", "Name"), ("C", "Type"), ("M", "FIR number"), ("T", "Status")),
+    "nova": (("B", "Alert number"), ("D", "Name"), ("E", "Type"), ("C", "Alert date")),
+}
+FORM_LABELS = {
+    "poca": {"C": "PO / CA type", "D": "Accused category", "F": "CNIC number",
+             "M": "FIR number", "O": "Circle", "S": "Case description", "T": "Current status",
+             "W": "Arrest confirmed", "Y": "Arrest date", "AA": "Arresting agency",
+             "AB": "NOVA alert issued", "AN": "Remarks"},
+    "nova": {"C": "Alert date", "D": "Name", "E": "PO / CA type", "F": "Accused category",
+             "G": "CNIC number", "I": "FIR number", "K": "Circle", "O": "Case description",
+             "P": "Current status", "Q": "Arrest confirmed", "S": "Arrest date", "AB": "Follow-up"},
+}
+REQUIRED = {
+    "poca": ("B", "C", "M"), "nova": ("B",), "misc": ("D",), "ib": ("F",),
+    "commitments": ("B", "D"), "nb": ("A",),
+}
+ENTRY_FIRST = {
+    "poca": ("B", "C", "M", "O", "N", "F", "T"),
+    "nova": ("B", "C", "D", "E", "K", "G", "I", "J", "P"),
+}
 
+
+def register_columns(key):
+    columns = SCHEMA[key]["columns"]
+    if key in ("poca", "nova"):
+        columns = [*columns, *(
+            {"key": name, "label": label, "choices": options, "computed": False}
+            for name, label, options in REPORT_FIELDS
+        )]
+    return columns
+
+
+def permitted(request, key):
+    if key not in SCHEMA:
+        raise Http404
+    role, circle = access(request)
+    if role not in ("Admin", "Circle User") or (key == "nb" and role != "Admin"):
+        raise PermissionDenied
+    return role, circle
 
 def query(request,key):
-    _,circle,_=permitted(request,key)
+    _,circle=permitted(request,key)
     qs=SheetRow.objects.filter(sheet=key,deleted=False)
     return qs.filter(circle=circle) if circle else qs
 
@@ -32,7 +78,7 @@ def data(request,key):
 
 def clean(key,values,role,circle,previous=None):
     if not isinstance(values,dict): raise ValidationError('Invalid row values.')
-    schema=SCHEMA[key]; allowed={c['key']:c for c in schema['columns'] if not c['computed']}
+    schema=SCHEMA[key]; allowed={c['key']:c for c in register_columns(key) if not c['computed']}
     if set(values)-set(allowed): raise ValidationError('Calculated or unknown columns cannot be edited.')
     result=dict(previous or {})
     for k,v in values.items():
@@ -45,8 +91,9 @@ def clean(key,values,role,circle,previous=None):
             except ValueError: raise ValidationError(f'{col["label"]}: use YYYY-MM-DD.')
         if v and col.get('choices'):
             match=next((x for x in col['choices'] if x.casefold()==v.casefold()),None)
-            if match is None: raise ValidationError(f'{col["label"]}: choose a valid value.')
-            v=match
+            if match is None and v != (previous or {}).get(k):
+                raise ValidationError(f'{col["label"]}: choose a valid value.')
+            v=match or v
         result[k]=v
     ck=schema['circle']; selected=''
     if ck:
@@ -55,25 +102,137 @@ def clean(key,values,role,circle,previous=None):
         if len(selected)>80: raise ValidationError('Circle name is too long.')
         if selected not in CIRCLES and not (role=='Admin' and key in ('misc','ib','commitments') and selected): raise ValidationError('Select a valid circle.')
         result[ck]=selected
-    required={'poca':['B','C','M'],'nova':['B'],'misc':['D'],'ib':['F'],'commitments':['B','D'],'nb':['A']}[key]
+    required=REQUIRED[key]
     if any(not result.get(k) for k in required): raise ValidationError('Required: '+', '.join(allowed[k]['label'] for k in required))
     return result,selected
 
+def filtered_rows(rows, keys, selected, search):
+    if selected:
+        rows = rows.filter(circle=selected)
+    if search:
+        return [
+            row for row in rows.iterator(chunk_size=250)
+            if any(search in str(row.values.get(key, "")).casefold() for key in keys)
+        ]
+    return rows
+
+
 @login_required
 @never_cache
-def workspace(request,key='poca'):
-    role,circle,editable=permitted(request,key)
-    return render_page(request,'workspace.html',page='workspace-'+key,key=key,schema=SCHEMA[key],editable=editable,summary_only=request.GET.get('view')=='summary')
+def workspace(request, key):
+    _, circle = permitted(request, key)
+    choices = query(request, key)
+    if key != "nb":
+        circles = sorted((set(CIRCLES) | set(choices.order_by().values_list("circle", flat=True).distinct())) - {""})
+    else:
+        circles = []
+    selected = request.GET.get("circle") if not circle else None
+    if selected not in circles:
+        selected = None
+    columns = LIST_COLUMNS.get(key)
+    if not columns:
+        columns = tuple((col["key"], col["label"]) for col in register_columns(key)
+                        if not col["computed"] and col["key"] != SCHEMA[key]["circle"])[:4]
+    search = request.GET.get("q", "").strip()[:200]
+    qs = filtered_rows(choices.order_by("-id"), [name for name, _ in columns], selected, search.casefold())
+    items = Paginator(qs, 25).get_page(request.GET.get("p"))
+    rows = [(row, [row.values.get(field) or "—" for field, _ in columns]) for row in items]
+    if request.GET.get("format"):
+        from .exports import response, section
+        all_columns = [col for col in register_columns(key) if not col["computed"]]
+        export_rows = [[row.values.get(col["key"], "") for col in all_columns] for row in qs]
+        return response(request, REGISTER_TITLES[key], [
+            section(REGISTER_TITLES[key], [col["label"] for col in all_columns], export_rows)
+        ], request.GET["format"])
+    return render_page(request, "workspace.html", page=f"register-{key}", key=key,
+                       title=REGISTER_TITLES[key], columns=[label for _, label in columns],
+                       items=items, rows=rows, circles=circles, selected=selected, search=search)
+
+
+def register_entry_form(key, circle, row, data):
+    previous = row.values if row else {}
+    initial = {**previous, "revision": row.revision if row else None}
+    form = forms.Form(data, initial=initial)
+    for col in register_columns(key):
+        name = col["key"]
+        if col["computed"] or (circle and name == SCHEMA[key]["circle"]):
+            continue
+        label = FORM_LABELS.get(key, {}).get(name, col["label"])
+        required = name in REQUIRED[key] or name == SCHEMA[key]["circle"]
+        choices = CIRCLES if key in ("poca", "nova") and name == SCHEMA[key]["circle"] else col.get("choices")
+        if choices:
+            options = [("", "Select"), *((item, item) for item in choices)]
+            old = previous.get(name)
+            if old and old not in choices:
+                options.append((old, old))
+            field = forms.ChoiceField(label=label, required=required, choices=options)
+        elif col.get("type") == "date":
+            field = forms.CharField(label=label, required=required, widget=forms.DateInput(attrs={"type": "date"}))
+        else:
+            multiline = name in (("S", "AN") if key == "poca" else ("O", "AB") if key == "nova" else ())
+            field = forms.CharField(label=label, max_length=3000, required=required,
+                                    widget=forms.Textarea(attrs={"rows": 3}) if multiline else None)
+        form.fields[name] = field
+    if row:
+        form.fields["revision"] = forms.IntegerField(min_value=1, widget=forms.HiddenInput)
+    return form
+
+
+def save_row(request, key, changes, row, role, circle):
+    if row:
+        current = query(request, key).select_for_update().filter(pk=row.pk).first()
+        if not current:
+            raise ValidationError("This entry is no longer available.")
+        if current.revision != changes.pop("revision"):
+            raise ValidationError("This entry changed while you were editing it. Reopen it and try again.")
+        current.values, current.circle = clean(key, changes, role, circle, current.values)
+        current.revision += 1
+        current.save()
+        action = "update"
+    else:
+        values, scope = clean(key, changes, role, circle)
+        current = SheetRow.objects.create(sheet=key, circle=scope, values=values, created_by=request.user)
+        action = "create"
+    SheetAudit.objects.create(row=current, actor=request.user, action=action, revision=current.revision)
+
+
+@login_required
+@never_cache
+@require_http_methods(["GET", "POST"])
+def workspace_entry(request, key, pk=None):
+    role, circle = permitted(request, key)
+    row = get_object_or_404(query(request, key), pk=pk) if pk else None
+    form = register_entry_form(key, circle, row, request.POST if request.method == "POST" else None)
+    if request.method == "POST" and form.is_valid():
+        try:
+            with transaction.atomic():
+                save_row(request, key, form.cleaned_data.copy(), row, role, circle)
+        except ValidationError as exc:
+            form.add_error(None, exc)
+        else:
+            messages.success(request, "Entry saved.")
+            return redirect("workspace", key=key)
+    report_keys = [name for name, _, _ in REPORT_FIELDS]
+    if key in ENTRY_FIRST:
+        confirmed, day = ("W", "Y") if key == "poca" else ("Q", "S")
+        report_keys = [confirmed, day, *report_keys]
+    primary_keys = ENTRY_FIRST.get(key, tuple(field.name for field in form.visible_fields()))
+    primary = [form[name] for name in primary_keys if name in form.fields]
+    report_fields = [form[name] for name in report_keys if name in form.fields]
+    more = [field for field in form.visible_fields() if field.name not in (*primary_keys, *report_keys)]
+    return render_page(request, "register_entry.html", page=f"register-{key}", key=key,
+                       register=REGISTER_TITLES[key], title="Edit entry" if row else "New entry",
+                       form=form, primary=primary, report_fields=report_fields, more=more)
+
 
 @login_required
 @never_cache
 @require_http_methods(['GET','POST'])
 def workspace_api(request,key):
-    role,circle,editable=permitted(request,key)
+    role,circle=permitted(request,key)
     if request.method=='GET':
         rows=data(request,key)
-        return JsonResponse({'schema':SCHEMA[key],'rows':rows,'summary':summaries(key,rows,([circle] if circle else CIRCLES) if key!='nb' else None),'editable':editable,'circle':circle,'circles':CIRCLES})
-    if not editable: raise PermissionDenied
+        return JsonResponse({'schema':{**SCHEMA[key], 'columns':register_columns(key)},'rows':rows,'summary':summaries(key,rows,([circle] if circle else CIRCLES) if key!='nb' else None),'editable':True,'circle':circle,'circles':[circle] if circle else CIRCLES})
     try:
         payload=json.loads(request.body); changes=payload['changes']
         if not isinstance(changes,list) or not 1<=len(changes)<=500: raise ValidationError('Save between 1 and 500 rows per batch.')
@@ -102,15 +261,15 @@ def workspace_api(request,key):
 @require_http_methods(['GET','POST'])
 def workspace_export(request,key):
     from .exports import response, section
-    _,circle,_=permitted(request,key)
+    _,circle=permitted(request,key)
     params=request.POST if request.method=='POST' else request.GET
-    rows=data(request,key); schema=SCHEMA[key]; title=schema['title']; fmt=params.get('format','xlsx')
+    rows=data(request,key); title=REGISTER_TITLES[key]; fmt=params.get('format','xlsx')
     if params.get('view')=='summary':
         summary=summaries(key,rows,([circle] if circle else CIRCLES) if key!='nb' else None)
         sections=[section(title+' - Summary',summary['columns'],summary['rows'])]
         sections += [section(t['title'],t['columns'],t['rows']) for t in summary['extra']]
         return response(request,title+' Summary',sections,fmt,'Full permitted live summary of saved records.')
-    columns=schema['columns']; valid={c['key'] for c in columns}
+    columns=register_columns(key); valid={c['key'] for c in columns}
     try:
         filters=json.loads(params.get('filters','{}'))
         if not isinstance(filters,dict) or any(k not in valid or not isinstance(v,str) or len(v)>3000 for k,v in filters.items()): raise ValueError

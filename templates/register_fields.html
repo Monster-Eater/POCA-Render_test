@@ -1,0 +1,5 @@
+<div class="field-grid">
+  {% for field in fields %}
+  <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} (required){% endif %}{{ field }}{{ field.errors }}</label>
+  {% endfor %}
+</div>

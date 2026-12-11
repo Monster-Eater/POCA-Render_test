@@ -26,8 +26,9 @@ class WorkspaceTests(TestCase):
         self.assertEqual(self.post([{'action':'update','id':r['id'],'revision':0,'values':{'B':'no'}}]).status_code,400)
         self.assertEqual(self.post([{'action':'update','id':r['id'],'revision':1,'values':{'G':'fake'}}]).status_code,400)
         self.assertEqual(self.post([{'action':'update','id':r['id'],'revision':1,'values':{'O':'CBC'}}]).status_code,400)
-    def test_director_read_only(self):
-        self.client.force_login(self.director); self.assertEqual(len(self.client.get(self.url).json()['rows']),1)
+    def test_director_cannot_access_raw_register(self):
+        self.client.force_login(self.director)
+        self.assertEqual(self.client.get(self.url).status_code,403)
         self.assertEqual(self.post([{'action':'delete','id':self.other.pk,'revision':1}]).status_code,403)
     def test_nova_calculation(self):
         rows=calculate('nova',[{'id':i,'circle':'ACC','values':{'G':'0000000000001','Q':'YES'}} for i in (1,2)])
