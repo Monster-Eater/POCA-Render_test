@@ -1,9 +1,18 @@
 from django.contrib import admin
 from django.contrib.auth import views as auth
 from django.urls import path
+from django.views.generic import TemplateView
 from registry import views, workspace, account
 
 urlpatterns = [
+    path(
+        "manifest.webmanifest",
+        TemplateView.as_view(
+            template_name="manifest.webmanifest",
+            content_type="application/manifest+json",
+        ),
+        name="web_manifest",
+    ),
     path("account/", account.profile, name="profile"),
     path("account/password/", account.password, name="account_password"),
     path("account/photo/", account.photo, name="account_photo"),

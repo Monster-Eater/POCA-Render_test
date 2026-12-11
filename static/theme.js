@@ -50,6 +50,21 @@
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') menus.forEach(m => { if (m.open) { m.open = false; m.querySelector('summary').focus(); } });
   });
+  const navigationToggle = document.querySelector('.mobile-nav-toggle');
+  if (navigationToggle) {
+    navigationToggle.hidden = false;
+    navigationToggle.addEventListener('click', () => {
+      const open = navigationToggle.getAttribute('aria-expanded') === 'true';
+      navigationToggle.setAttribute('aria-expanded', String(!open));
+    });
+    navigationToggle.parentElement.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && navigationToggle.getAttribute('aria-expanded') === 'true'
+          && navigationToggle.getClientRects().length) {
+        navigationToggle.setAttribute('aria-expanded', 'false');
+        navigationToggle.focus();
+      }
+    });
+  }
   const show = document.querySelector('[data-show-password]');
   if (show) show.addEventListener('change', () => document.querySelectorAll('.password-form input[autocomplete="current-password"], .password-form input[autocomplete="new-password"]').forEach(input => { input.type = show.checked ? 'text' : 'password'; }));
 })();

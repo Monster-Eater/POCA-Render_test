@@ -234,3 +234,55 @@ html,body{background:var(--page);color:var(--ink)}.shell{grid-template-columns:2
 .topbar .account-dropdown a,.topbar .account-signout{padding:.5rem;min-height:38px;gap:.5rem;font-size:.83rem}
 .topbar .account-dropdown a>svg,.topbar .account-signout>svg{width:17px;height:17px}
 @media(max-width:520px){.topbar{min-height:52px;padding:.3rem .65rem}.topbar .account{gap:.2rem}.topbar .theme-dropdown{right:-43px}}
+
+/* Keep wide workbooks inside the content column on phones. */
+.shell > main {
+  min-width: 0;
+}
+
+.mobile-nav-toggle {
+  display: none;
+}
+
+@media (max-width: 830px) {
+  .sidebar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: .75rem;
+  }
+
+  .sidebar nav {
+    grid-column: 1 / -1;
+  }
+
+  .mobile-nav-toggle:not([hidden]) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 42px;
+    padding: .4rem .75rem;
+    border: 1px solid #526987;
+    border-radius: .55rem;
+    background: var(--nav);
+    color: #edf4ff;
+    font: inherit;
+    font-weight: 650;
+    cursor: pointer;
+  }
+
+  .mobile-nav-toggle:not([hidden])[aria-expanded="false"] + nav {
+    display: none;
+  }
+
+  .mobile-nav-toggle[aria-expanded="true"] + nav {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+    gap: .15rem .35rem;
+    overflow: visible;
+  }
+
+  .mobile-nav-toggle[aria-expanded="true"] + nav .nav-section {
+    display: block;
+    grid-column: 1 / -1;
+  }
+}

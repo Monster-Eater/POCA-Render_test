@@ -5,6 +5,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#172642">
+  <link rel="manifest" href="{% url 'web_manifest' %}">
+  <link rel="apple-touch-icon" href="{% static 'poca-icon-192.png' %}">
   <title>{% block title %}Overview{% endblock %} · POCA &amp; NOVA</title>
   <link rel="stylesheet" href="{% static 'app.css' %}">
   <script src="{% static 'theme.js' %}" defer></script>
@@ -14,7 +16,8 @@
 <div class="shell">
   <aside class="sidebar">
     <a href="{% url 'dashboard' %}" class="brand">{% include 'radar_emblem.html' with emblem_class='radar-brand' %}<span>POCA &amp; NOVA<small>Case management</small></span></a>
-    <nav aria-label="Main navigation">
+    <button type="button" class="mobile-nav-toggle" aria-expanded="false" aria-controls="main-navigation" hidden>Menu</button>
+    <nav id="main-navigation" aria-label="Main navigation">
       <a {% if page == 'dashboard' %}aria-current="page"{% endif %} href="{% url 'dashboard' %}">Overview</a>
       <span class="nav-section">WORKBOOK</span>
       <a href="{% url 'workspace' 'poca' %}" {% if page == 'workspace-poca' %}aria-current="page"{% endif %}>DATA POCA</a>

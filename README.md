@@ -43,6 +43,16 @@ bash start.sh
 
 Open http://127.0.0.1:8000. Local mode uses SQLite and the initial password `PocaLocalDemo2026!` unless `DEMO_PASSWORD` is set.
 
+## Install the web app
+
+Open the site's HTTPS URL on your phone or desktop. In Chrome or Edge, choose
+**Install app** where supported. On iPhone, open the site in Safari and use
+**Share → Add to Home Screen**. The installed app uses the same sign-in and
+requires a connection to the server.
+
+Django Administration opens at `/admin/` for authorized staff. The web app
+continues to open at `/`.
+
 ## Demo scope
 
 This release includes the responsive web app, manual NOVA entries through Django Administration and synthetic seed data. Excel migration, native mobile builds, and Oracle production deployment are future work. MFA is deferred to the Oracle rollout.

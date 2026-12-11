@@ -1,0 +1,227 @@
+html[data-theme="light"],
+:root {
+  --font-family-primary: "Inter", "Segoe UI", system-ui, sans-serif;
+  --poca-page: #f1f4f8;
+  --poca-nav: #14223c;
+  --poca-focus: #398e8b;
+  --body-bg: #fff;
+  --body-fg: #172642;
+  --body-quiet-color: #52627b;
+  --body-loud-color: #172642;
+  --header-bg: var(--poca-nav);
+  --header-color: #edf4ff;
+  --header-branding-color: #edf4ff;
+  --header-link-color: #edf4ff;
+  --breadcrumbs-bg: #20314e;
+  --breadcrumbs-fg: #cbd8eb;
+  --breadcrumbs-link-fg: #fff;
+  --primary: #215452;
+  --primary-fg: #fff;
+  --secondary: #1c4847;
+  --link-fg: #235d59;
+  --link-hover-color: #163f3c;
+  --link-selected-fg: #184a46;
+  --hairline-color: #dce4ee;
+  --border-color: #bfccdc;
+  --darkened-bg: #f6f8fb;
+  --selected-bg: #e9f3f1;
+  --selected-row: #e0f0ed;
+  --button-bg: #215452;
+  --button-hover-bg: #193f3e;
+  --default-button-bg: #215452;
+  --default-button-hover-bg: #193f3e;
+}
+
+@media (prefers-color-scheme: dark) {
+  html[data-theme="auto"] {
+    --poca-page: #0b1322;
+    --body-bg: #142238;
+    --body-fg: #eaf2ff;
+    --body-quiet-color: #a6b7cf;
+    --body-loud-color: #fff;
+    --link-fg: #a5e0d6;
+    --link-hover-color: #dbfaf4;
+    --link-selected-fg: #a5e0d6;
+    --hairline-color: #2a3b54;
+    --border-color: #425671;
+    --darkened-bg: #101c30;
+    --selected-bg: #1f3a43;
+    --selected-row: #264249;
+  }
+}
+
+html[data-theme="dark"] {
+  --poca-page: #0b1322;
+  --body-bg: #142238;
+  --body-fg: #eaf2ff;
+  --body-quiet-color: #a6b7cf;
+  --body-loud-color: #fff;
+  --link-fg: #a5e0d6;
+  --link-hover-color: #dbfaf4;
+  --link-selected-fg: #a5e0d6;
+  --hairline-color: #2a3b54;
+  --border-color: #425671;
+  --darkened-bg: #101c30;
+  --selected-bg: #1f3a43;
+  --selected-row: #264249;
+}
+
+#container {
+  background: var(--poca-page);
+}
+
+#header {
+  box-sizing: border-box;
+  min-height: 66px;
+  padding: 10px clamp(16px, 3vw, 32px);
+}
+
+#site-name .poca-admin-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  line-height: 1.2;
+}
+
+.poca-admin-brand img {
+  flex: none;
+  object-fit: contain;
+}
+
+.poca-admin-brand strong,
+.poca-admin-brand small {
+  display: block;
+}
+
+.poca-admin-brand strong {
+  font-size: 16px;
+}
+
+.poca-admin-brand small {
+  margin-top: 3px;
+  color: #c1d0e6;
+  font-size: 12px;
+}
+
+#content {
+  padding: clamp(16px, 3vw, 32px);
+}
+
+#content h1 {
+  color: var(--body-loud-color);
+  font-weight: 700;
+  letter-spacing: -.025em;
+}
+
+#content .module {
+  border: 1px solid var(--hairline-color);
+  border-radius: 12px;
+  background: var(--body-bg);
+}
+
+#content .module caption,
+#content .module > h2 {
+  border-radius: 11px 11px 0 0;
+}
+
+#content .module caption,
+#content .module > h2,
+#content .module > h2 + h3 {
+  padding: 10px 14px;
+}
+
+.dashboard #content {
+  width: auto;
+}
+
+.dashboard #content-main .module table {
+  width: 100%;
+}
+
+.dashboard #content-main .module td,
+.dashboard #content-main .module th {
+  padding-top: 11px;
+  padding-bottom: 11px;
+}
+
+#content-related {
+  border: 1px solid var(--hairline-color);
+  border-radius: 12px;
+  background: var(--body-bg);
+}
+
+#content-related .module {
+  border: 0;
+}
+
+#nav-sidebar,
+#toggle-nav-sidebar {
+  --body-bg: #14223c;
+  --body-fg: #edf4ff;
+  --border-color: #3d5271;
+  --hairline-color: #304664;
+  --darkened-bg: #20314e;
+  --link-fg: #dae8fc;
+  --link-hover-color: #fff;
+  --selected-row: #273a5b;
+  --selected-bg: #273a5b;
+  background: var(--body-bg);
+}
+
+#nav-sidebar {
+  padding-top: 8px;
+}
+
+#nav-sidebar .current-model {
+  box-shadow: inset 3px 0 #87d2bd;
+}
+
+#nav-filter {
+  border-radius: 6px;
+}
+
+#container :focus-visible {
+  outline: 2px solid var(--poca-focus);
+  outline-offset: 2px;
+}
+
+.login {
+  background: var(--poca-page);
+}
+
+.login #container {
+  box-sizing: border-box;
+  width: min(calc(100% - 32px), 420px);
+  margin: clamp(24px, 13vh, 120px) auto;
+  border: 1px solid var(--hairline-color);
+  border-radius: 16px;
+  background: var(--body-bg);
+  box-shadow: 0 12px 36px #14223c20;
+}
+
+.login #header {
+  border-radius: 15px 15px 0 0;
+}
+
+.login #content {
+  padding: clamp(18px, 5vw, 30px);
+}
+
+.login #content-main {
+  width: 100%;
+}
+
+.login .submit-row input {
+  width: 100%;
+  min-height: 42px;
+}
+
+@media (max-width: 767px) {
+  #content {
+    padding: 16px;
+  }
+
+  .dashboard #content-related {
+    box-sizing: border-box;
+  }
+}
