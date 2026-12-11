@@ -8,6 +8,7 @@ from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.cache import never_cache
 
+from .arrest_report import REPORTS, build_report, detail_groups, overview
 from .forms import AssignmentForm, CaseForm, DirectorReportFilter, EntryForm, RecordForm, ReviewForm
 from .models import Alert, Case, CaseEntry, Circle, Profile, Record, Review
 
@@ -34,7 +35,7 @@ def visible_cases(queryset, circle):
 def render_page(request, template, **context):
     role, circle = access(request)
     return render(request, template, {
-        "role": role, "user_circle": circle, **context,
+        "role": role, "user_circle": circle, "director_reports": REPORTS if role == "Director" else {}, **context,
     })
 
 
@@ -73,9 +74,11 @@ def dashboard(request):
 
 
 def director_dashboard(request, scope):
-    from .arrest_report import build_report
     from .exports import response, section
 
+    active_report = request.GET.get("view")
+    if active_report not in REPORTS:
+        active_report = "overview"
     filters = DirectorReportFilter(request.GET, scope=scope)
     report = []
     undated = 0
@@ -84,7 +87,10 @@ def director_dashboard(request, scope):
         selected_circle = scope or filters.cleaned_data.get("circle")
         report, undated = build_report(selected_circle, filters.cleaned_data.get("start"), filters.cleaned_data.get("end"))
         if request.GET.get("format"):
-            sections = [section(table["title"], ["Type", *table["columns"]], table["rows"]) for table in report]
+            sections = [
+                section(table["title"], ["Type", *table["columns"]], table["rows"])
+                for table in report if active_report in ("overview", table["key"])
+            ]
             start = filters.cleaned_data.get("start")
             end = filters.cleaned_data.get("end")
             period = f"{start or 'Any start date'} to {end or 'Any end date'}"
@@ -92,7 +98,11 @@ def director_dashboard(request, scope):
             if undated:
                 note += f" {undated} arrests without a saved date are outside this report."
             return response(request, "PO / CA Arrest Report", sections, request.GET["format"], note)
+    selected = next((table for table in report if table["key"] == active_report), None)
     return render_page(request, "director.html", page="dashboard", filters=filters, report=report,
+                       title=REPORTS.get(active_report, "Director dashboard"),
+                       active_report=active_report, charts=overview(report) if report and not selected else None,
+                       groups=detail_groups(selected) if selected else None,
                        selected_circle=selected_circle, undated=undated)
 
 

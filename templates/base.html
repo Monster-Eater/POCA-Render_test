@@ -18,8 +18,14 @@
     <a href="{% url 'dashboard' %}" class="brand">{% include 'radar_emblem.html' with emblem_class='radar-brand' %}<span>POCA &amp; NOVA<small>Case management</small></span></a>
     <button type="button" class="mobile-nav-toggle" aria-expanded="false" aria-controls="main-navigation" hidden>Menu</button>
     <nav id="main-navigation" aria-label="Main navigation">
-      <a {% if page == 'dashboard' %}aria-current="page"{% endif %} href="{% url 'dashboard' %}">{% if role == 'Director' %}Arrest report{% else %}Overview{% endif %}</a>
-      {% if role != 'Director' %}
+      {% if role == 'Director' %}
+        <a {% if active_report == 'overview' %}aria-current="page"{% endif %} href="{% url 'dashboard' %}{% querystring view=None format=None %}">Overview</a>
+        <span class="nav-section">REPORTS</span>
+        {% for key, label in director_reports.items %}
+        <a {% if active_report == key %}aria-current="page"{% endif %} href="{% url 'dashboard' %}{% querystring view=key format=None %}">{{ label }}</a>
+        {% endfor %}
+      {% else %}
+        <a {% if page == 'dashboard' %}aria-current="page"{% endif %} href="{% url 'dashboard' %}">Overview</a>
         {% if role != 'Case Desk' %}
           <a {% if page == 'queue' %}aria-current="page"{% endif %} href="{% url 'queue' %}{% if role == 'Admin' %}?state=pending{% endif %}">{% if role == 'Admin' %}Approval queue{% else %}My requests{% endif %}</a>
         {% endif %}
@@ -44,7 +50,7 @@
   </aside>
   <main>
     <header class="topbar">
-      <span class="scope">{{ user_circle|default:'Lahore Zone' }}</span>
+      <div class="top-scope"><span class="scope">{{ user_circle|default:'Lahore Zone' }}</span><span class="top-role">{{ role }}</span></div>
       <div class="account">
         {% include 'theme_picker.html' %}
         <details class="account-menu" id="account-menu">

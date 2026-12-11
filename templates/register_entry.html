@@ -21,6 +21,6 @@
     {% include 'register_fields.html' with fields=more %}
   </details>
   {% endif %}
-  <div class="report-actions"><button class="button primary" type="submit">Save entry</button><a class="button subtle" href="{% url 'workspace' key %}">Cancel</a></div>
+  <div class="report-actions"><button class="button primary" type="submit">Save entry</button><a class="button subtle" href="{% url 'workspace' key %}">Cancel</a>{% if row %}<a class="button subtle" href="{% url 'workspace_remove' key row.pk %}">Remove entry</a>{% endif %}</div>
 </form>
 {% endblock %}

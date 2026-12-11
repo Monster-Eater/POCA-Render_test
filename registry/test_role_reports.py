@@ -1,3 +1,6 @@
+from io import BytesIO
+from zipfile import ZipFile
+
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
@@ -32,8 +35,17 @@ class RoleReportTests(TestCase):
     def test_director_has_aggregate_report_only(self):
         self.client.force_login(self.director)
         report = self.client.get(reverse("dashboard"))
-        self.assertContains(report, "PO / CA Arrest Report")
-        self.assertContains(report, "Circle arrest summary")
+        self.assertContains(report, "Director dashboard")
+        self.assertContains(report, "Arrests by source")
+        self.assertContains(report, "At large by type")
+        self.assertNotContains(report, "<table")
+        detail = self.client.get(reverse("dashboard"), {"view": "circle", "circle": "ACC", "start": "2026-10-01"})
+        self.assertContains(detail, "<h1>Circle arrests</h1>")
+        self.assertContains(detail, "Remand")
+        self.assertNotContains(detail, "Arrests by source")
+        self.assertNotContains(detail, "Net alerts")
+        self.assertContains(detail, 'circle=ACC&amp;start=2026-10-01')
+        self.assertContains(self.client.get(reverse("dashboard"), {"view": "unknown"}), "Arrests by source")
         self.assertNotContains(report, "CBC confidential person")
         self.assertNotContains(report, "Approval queue")
         self.assertNotContains(report, "/registers/")
@@ -50,6 +62,11 @@ class RoleReportTests(TestCase):
         self.assertRedirects(self.client.get(reverse("admin:index")), "/admin/login/?next=/admin/")
         self.assertEqual(self.client.get(reverse("dashboard"), {"format": "pdf"}).content[:4], b"%PDF")
         self.assertEqual(self.client.get(reverse("dashboard"), {"format": "xlsx"}).content[:2], b"PK")
+        selected_export = self.client.get(reverse("dashboard"), {"view": "police", "format": "xlsx"})
+        with ZipFile(BytesIO(selected_export.content)) as workbook:
+            self.assertIn(b'name="Police arrests"', workbook.read("xl/workbook.xml"))
+            self.assertNotIn(b'name="NOVA arrests"', workbook.read("xl/workbook.xml"))
+
 
     def test_report_counts_and_date_filter(self):
         same = {"C": "PO", "B": "Arrested person", "F": "0000000000001", "W": "YES", "Y": "2026-10-03"}
@@ -131,3 +148,25 @@ class RoleReportTests(TestCase):
         self.assertContains(self.client.get(register), "CBC confidential person")
         self.assertContains(self.client.get(reverse("queue")), "Pending person")
         self.assertEqual(self.client.get(reverse("admin:index")).status_code, 200)
+
+    def test_register_remove_requires_scope_confirmation_and_current_revision(self):
+        row = self.row("poca", "ACC", {"B": "Entry slated for removal", "C": "PO", "T": "At Large"})
+        remove = reverse("workspace_remove", args=["poca", row.pk])
+        self.client.force_login(self.circle)
+        out_of_scope = reverse("workspace_remove", args=["poca", self.cbc_row.pk])
+        self.assertEqual(self.client.post(out_of_scope, {"revision": 1}).status_code, 404)
+        self.assertContains(self.client.get(remove), "Entry slated for removal")
+        self.assertContains(self.client.post(remove, {"revision": 2}), "This entry changed")
+        row.refresh_from_db()
+        self.assertFalse(row.deleted)
+        self.assertRedirects(self.client.post(remove, {"revision": 1}), reverse("workspace", args=["poca"]))
+        self.assertNotContains(self.client.get(reverse("workspace", args=["poca"])), "Entry slated for removal")
+        row.refresh_from_db()
+        self.assertTrue(row.deleted)
+        self.assertEqual(row.values["B"], "Entry slated for removal")
+        self.assertEqual(SheetAudit.objects.get(row=row, actor=self.circle, action="delete").revision, 2)
+        self.assertEqual(self.client.post(remove, {"revision": 1}).status_code, 404)
+        self.client.force_login(self.director)
+        self.assertEqual(self.client.post(remove, {"revision": 1}).status_code, 403)
+        report = self.client.get(reverse("dashboard"), {"circle": "ACC"})
+        self.assertEqual(report.context["report"][0]["rows"][0], ("PO", 0, 0))

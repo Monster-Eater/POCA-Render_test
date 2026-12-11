@@ -149,6 +149,10 @@ def workspace(request, key):
                        items=items, rows=rows, circles=circles, selected=selected, search=search)
 
 
+class RemoveEntryForm(forms.Form):
+    revision = forms.IntegerField(min_value=1, widget=forms.HiddenInput)
+
+
 def register_entry_form(key, circle, row, data):
     previous = row.values if row else {}
     initial = {**previous, "revision": row.revision if row else None}
@@ -222,7 +226,36 @@ def workspace_entry(request, key, pk=None):
     more = [field for field in form.visible_fields() if field.name not in (*primary_keys, *report_keys)]
     return render_page(request, "register_entry.html", page=f"register-{key}", key=key,
                        register=REGISTER_TITLES[key], title="Edit entry" if row else "New entry",
-                       form=form, primary=primary, report_fields=report_fields, more=more)
+                       form=form, primary=primary, report_fields=report_fields, more=more, row=row)
+
+
+def remove_row(row, actor):
+    row.deleted = True
+    row.revision += 1
+    row.save(update_fields=["deleted", "revision", "updated_at"])
+    SheetAudit.objects.create(row=row, actor=actor, action="delete", revision=row.revision)
+
+
+@login_required
+@never_cache
+@require_http_methods(["GET", "POST"])
+def workspace_remove(request, key, pk):
+    rows = query(request, key)
+    row = get_object_or_404(rows, pk=pk)
+    form = RemoveEntryForm(request.POST if request.method == "POST" else None,
+                           initial={"revision": row.revision})
+    if request.method == "POST" and form.is_valid():
+        with transaction.atomic():
+            current = get_object_or_404(rows.select_for_update(), pk=pk)
+            if current.revision != form.cleaned_data["revision"]:
+                form.add_error(None, "This entry changed. Reopen it before removing it.")
+            else:
+                remove_row(current, request.user)
+                messages.success(request, "Entry removed.")
+                return redirect("workspace", key=key)
+    label = LIST_COLUMNS.get(key, ((REQUIRED[key][0], ""),))[0][0]
+    return render_page(request, "register_remove.html", page=f"register-{key}", key=key,
+                       register=REGISTER_TITLES[key], row=row, label=row.values.get(label), form=form)
 
 
 @login_required
@@ -246,8 +279,10 @@ def workspace_api(request,key):
                     row=query(request,key).select_for_update().filter(pk=pk).first()
                     if row is None: raise ValidationError('Row not available in your workspace.')
                     if row.revision!=change.get('revision'): raise ValidationError('A row was changed by another user. Reload before saving.')
-                    if action=='delete': row.deleted=True
-                    else: row.values,row.circle=clean(key,change.get('values'),role,circle,row.values)
+                    if action == 'delete':
+                        remove_row(row, request.user)
+                        continue
+                    row.values,row.circle=clean(key,change.get('values'),role,circle,row.values)
                     row.revision+=1; row.save()
                 else: raise ValidationError('Unknown action.')
                 SheetAudit.objects.create(row=row,actor=request.user,action=action,revision=row.revision)

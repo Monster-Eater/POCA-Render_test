@@ -61,14 +61,14 @@ This release includes the responsive web app, manual NOVA entries through Django
 
 | Role | Available screens |
 | --- | --- |
-| Director | Read-only PO / CA Arrest Report, with circle and date filters and report downloads |
+| Director | Read-only dashboard with source and at-large charts, plus individual reports in the sidebar |
 | Case Desk | FIR list, assignments and follow-up entries. Circle-scoped desks see only cases linked to their circle |
 | Circle User | Assigned circle's FIR cases and registers, plus the user's own PO / CA submissions |
 | Admin | All registers and FIR cases, approval queue, NB integration and Django Administration |
 
-PO / CA, NOVA, IB–FIA, miscellaneous, commitments and NB records open as lists with individual entry forms. The replacement uses the existing encrypted register data and retains audit entries and revision checking. Existing PO / CA submissions continue to use the approval queue.
+PO / CA, NOVA, IB–FIA, miscellaneous, commitments and NB records open as lists with individual entry forms. Authorized users can remove entries from active lists and reports. Removed entries and their audit history are retained in the database. The replacement uses the existing encrypted register data and retains audit entries and revision checking. Existing PO / CA submissions continue to use the approval queue.
 
-The Director's report uses arrest dates for arrests, alert dates for NOVA net alerts, and current status for at-large totals. If a date filter is applied, undated arrests are excluded and counted separately on the report. The report uses the PO / CA and NOVA registers and includes approved submissions without a matching PO / CA register entry. The data-entry forms have optional arrest details for source, type, outcome, remand, airport hit, bail and challan. Historical details are counted when recorded.
+The Director can open a single report from the sidebar or a chart. Circle and date filters carry across report views. Export buttons download the selected report, or all five reports from Overview. The Director's report uses arrest dates for arrests, alert dates for NOVA net alerts, and current status for at-large totals. If a date filter is applied, undated arrests are excluded and counted separately on the report. The report uses the PO / CA and NOVA registers and includes approved submissions without a matching PO / CA register entry. The data-entry forms have optional arrest details for source, type, outcome, remand, airport hit, bail and challan. Historical details are counted when recorded.
 
 Exports apply the current view's access and filters. This update has no new database migration.
 

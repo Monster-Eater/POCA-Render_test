@@ -20,6 +20,7 @@ urlpatterns = [
     path("registers/<str:key>/", workspace.workspace, name="workspace"),
     path("registers/<str:key>/new/", workspace.workspace_entry, name="workspace_create"),
     path("registers/<str:key>/<int:pk>/", workspace.workspace_entry, name="workspace_edit"),
+    path("registers/<str:key>/<int:pk>/remove/", workspace.workspace_remove, name="workspace_remove"),
     path("registers/<str:key>/api/", workspace.workspace_api, name="workspace_api"),
     path("registers/<str:key>/export/", workspace.workspace_export, name="workspace_export"),
     path("admin/", admin.site.urls),

@@ -1,52 +1,85 @@
 {% extends "base.html" %}
-{% block title %}PO / CA Arrest Report{% endblock %}
+{% load l10n %}
+{% block title %}{{ title }}{% endblock %}
 {% block content %}
-<div class="page-heading">
-  <h1>PO / CA Arrest Report</h1>
+<header class="page-heading director-heading">
+  <div>
+    {% if active_report != 'overview' %}<a class="text-link back-link" href="{% querystring view=None format=None %}">← Overview</a>{% endif %}
+    <h1>{{ title }}</h1>
+    <p class="report-scope">
+      <strong>{{ selected_circle|default:"All circles" }}</strong>
+      {% if filters.cleaned_data.start or filters.cleaned_data.end %}
+      <span>{{ filters.cleaned_data.start|date:"d M Y"|default:"Earliest" }} to {{ filters.cleaned_data.end|date:"d M Y"|default:"Latest" }}</span>
+      {% else %}<span>All dates</span>{% endif %}
+    </p>
+  </div>
   {% if report %}{% include 'report_actions.html' %}{% endif %}
-</div>
-<section class="panel report-filter" aria-label="Report filters">
-  <form method="get" class="filters">
-    {% for field in filters %}
-    <label>{{ field.label }} {{ field }}{{ field.errors }}</label>
-    {% endfor %}
-    <button class="button primary" type="submit">Apply</button>
+</header>
+<form method="get" class="panel filters director-filters" aria-label="Report filters">
+  {% if active_report != 'overview' %}<input type="hidden" name="view" value="{{ active_report }}">{% endif %}
+  {% for field in filters %}
+  <div class="director-field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}</div>
+  {% endfor %}
+  <div class="filter-actions">
+    <button class="button primary" type="submit">Apply filters</button>
+    {% if active_report == 'overview' %}
     <a class="button subtle" href="{% url 'dashboard' %}">Reset</a>
-  </form>
+    {% else %}
+    <a class="button subtle" href="{% url 'dashboard' %}?view={{ active_report }}">Reset</a>
+    {% endif %}
+  </div>
+</form>
+{% if undated %}<p class="report-warning">{{ undated }} arrest{{ undated|pluralize }} without a saved arrest date excluded from this date range.</p>{% endif %}
+
+{% if charts %}
+<section class="metrics director-metrics" aria-label="PO / CA totals">
+  {% for label, count, key in charts.kpis %}
+  <a class="metric" href="{% querystring view=key format=None %}">
+    <span>{{ label }}</span><strong>{{ count }}</strong><span class="metric-arrow" aria-hidden="true">↗</span>
+  </a>
+  {% endfor %}
 </section>
-{% if report %}
-<div class="report-scope">
-  <strong>{{ selected_circle|default:"All circles" }}</strong>
-  {% if filters.cleaned_data.start or filters.cleaned_data.end %}
-    <span>{{ filters.cleaned_data.start|date:"d M Y"|default:"Earliest" }} to {{ filters.cleaned_data.end|date:"d M Y"|default:"Latest" }}</span>
-  {% else %}<span>All dates</span>{% endif %}
-</div>
-{% if undated %}<p class="muted">{{ undated }} arrest{{ undated|pluralize }} without a saved arrest date excluded from this date range.</p>{% endif %}
-<div class="report-panels">
-{% for table in report %}
-  <section class="panel" aria-labelledby="report-{{ forloop.counter }}">
-    <div class="panel-title"><h2 id="report-{{ forloop.counter }}">{{ table.title }}</h2></div>
-    {% if forloop.first %}<p class="report-note muted">Current status across the selected circle scope.</p>{% endif %}
-    <div class="table-scroll report-scroll" tabindex="0" role="region" aria-labelledby="report-{{ forloop.counter }}">
-      <table class="arrest-report">
-        <thead>
-          <tr><th scope="col" rowspan="2">Type</th>
-          {% for group, labels in table.groups %}
-            {% if group %}<th scope="colgroup" colspan="{{ labels|length }}">{{ group }}</th>
-            {% else %}{% for label in labels %}<th scope="col" rowspan="2">{{ label }}</th>{% endfor %}{% endif %}
-          {% endfor %}</tr>
-          <tr>{% for group, labels in table.groups %}{% if group %}{% for label in labels %}<th scope="col">{% if 'Challan ' in label %}{{ label|cut:'Challan ' }}{% else %}{{ label }}{% endif %}</th>{% endfor %}{% endif %}{% endfor %}</tr>
-        </thead>
-        <tbody>
-          {% for row in table.rows %}
-          <tr>{% for cell in row %}{% if forloop.first %}<th scope="row">{{ cell }}</th>{% else %}<td>{{ cell }}</td>{% endif %}{% endfor %}</tr>
-          {% endfor %}
-        </tbody>
-      </table>
+<div class="dashboard-charts">
+  <section class="panel chart-panel" aria-labelledby="source-chart">
+    <header class="section-heading"><div><h2 id="source-chart">Arrests by source</h2><p>PO and CA combined</p></div>
+      <a class="text-link" href="{% querystring view='arrests' format=None %}">View report <span aria-hidden="true">↗</span></a>
+    </header>
+    <ul class="source-bars">
+      {% for label, value, key in charts.sources %}
+      <li><a href="{% querystring view=key format=None %}" class="source-row">
+        <span>{{ label }}</span><meter min="0" max="{{ charts.source_scale|unlocalize }}" value="{{ value|unlocalize }}" aria-hidden="true"></meter><strong>{{ value }}</strong>
+      </a></li>
+      {% endfor %}
+    </ul>
+  </section>
+  <section class="panel chart-panel" aria-labelledby="population-chart">
+    <header class="section-heading"><div><h2 id="population-chart">At large by type</h2><p>Current status</p></div>
+      <a class="text-link" href="{% querystring view='at-large' format=None %}">View report <span aria-hidden="true">↗</span></a>
+    </header>
+    <div class="population">
+      <div class="population-ring{% if charts.population_total == 0 %} empty{% endif %}" style="--po-share: {{ charts.po_share|unlocalize }}%" aria-hidden="true"><strong>{{ charts.population_total }}</strong><span>At large</span></div>
+      <dl class="chart-legend">
+        {% for category, count, missing in charts.population %}
+        <div><dt>{{ category }}</dt><dd><strong>{{ count }}</strong><small>{{ missing }} missing CNIC</small></dd></div>
+        {% endfor %}
+      </dl>
     </div>
   </section>
-{% endfor %}
 </div>
-<p class="muted">Arrest details such as remand and challans are counted when recorded.</p>
+{% elif groups %}
+<div class="detail-groups">
+  {% for heading, rows in groups %}
+  <section class="panel report-detail" aria-labelledby="detail-{{ forloop.counter }}">
+    <div class="panel-title"><h2 id="detail-{{ forloop.counter }}">{{ heading }}</h2></div>
+    <table aria-labelledby="detail-{{ forloop.counter }}">
+      <thead><tr><th scope="col">Measure</th><th scope="col">PO</th><th scope="col">CA</th></tr></thead>
+      <tbody>{% for label, po, ca in rows %}
+        <tr><th scope="row">{{ label }}</th><td>{{ po }}</td><td>{{ ca }}</td></tr>
+      {% endfor %}</tbody>
+    </table>
+  </section>
+  {% endfor %}
+</div>
+<p class="report-note muted">{% if active_report == 'at-large' %}At-large counts reflect current status for the selected circle scope.{% else %}Remand, bail and challan totals reflect saved details.{% endif %}</p>
 {% endif %}
 {% endblock %}

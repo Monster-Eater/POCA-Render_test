@@ -7,6 +7,13 @@ from .sheet_engine import missing, norm, yes
 
 CATEGORIES = Record.Category.values
 SOURCES = ("NOVA", "Police", "Circle")
+REPORTS = {
+    "at-large": "At large & missing CNIC",
+    "arrests": "Total arrests",
+    "nova": "NOVA arrests",
+    "police": "Police arrests",
+    "circle": "Circle arrests",
+}
 REMAND = ("Nil", "2–4 days", "5–6 days", "7–8 days", "More than 8 days")
 REPORT_FIELDS = (
     ("arrest_source", "Arrest source", SOURCES),
@@ -56,9 +63,9 @@ def arrest_source(register, values):
     return None, 0
 
 
-def section(title, groups, counts):
+def section(key, groups, counts):
     return {
-        "title": title, "groups": groups,
+        "key": key, "title": REPORTS[key], "groups": groups,
         "columns": [label for group, labels in groups for label in labels],
         "rows": [(category, *(counts[category][label] for _, labels in groups for label in labels))
                  for category in CATEGORIES],
@@ -188,10 +195,53 @@ def build_report(circle, start=None, end=None):
     challans = ("Cases challaned", ("Challan Pre-arrest bail", "Challan Physical arrest"))
     arrest_types = ("Pre-arrest", "Physical arrest", "Acquitted", "Convicted", "Died", "Hit at airport")
     return [
-        section("At large and missing CNIC", [("", ("At large", "Missing CNIC"))], current),
-        section("Breakup of total arrests", [("", breakdown)], totals),
-        section("NOVA arrest summary", [("", ("Net alerts", *arrest_types)), remand, bail, challans], counts["NOVA"]),
-        section("Police arrest summary", [("", ("Arrested", "Acquitted", "Convicted")), remand, bail,
+        section("at-large", [("", ("At large", "Missing CNIC"))], current),
+        section("arrests", [("", breakdown)], totals),
+        section("nova", [("", ("Net alerts", *arrest_types)), remand, bail, challans], counts["NOVA"]),
+        section("police", [("", ("Arrested", "Acquitted", "Convicted")), remand, bail,
                                          ("", ("Cases challaned",))], counts["Police"]),
-        section("Circle arrest summary", [("", arrest_types), remand, bail, challans], counts["Circle"]),
+        section("circle", [("", arrest_types), remand, bail, challans], counts["Circle"]),
     ], sum(undated.values())
+
+
+def overview(report):
+    sections = {
+        table["key"]: dict(zip(table["columns"], zip(*(row[1:] for row in table["rows"]))))
+        for table in report
+    }
+    population = sections["at-large"]
+    arrests = sections["arrests"]
+    population_total = sum(population["At large"])
+    missing_total = sum(population["Missing CNIC"])
+    sources = [
+        (label, sum(arrests[label]), key)
+        for label, key in [("NOVA", "nova"), ("Police", "police"), ("Circle", "circle"),
+                           ("Source unrecorded", "arrests")]
+        if label in arrests
+    ]
+    return {
+        "kpis": [
+            ("Total arrests", sum(arrests["Total arrests"]), "arrests"),
+            ("At large", population_total, "at-large"),
+            ("Missing CNIC", missing_total, "at-large"),
+            ("Net NOVA alerts", sum(sections["nova"]["Net alerts"]), "nova"),
+        ],
+        "sources": sources,
+        "source_scale": max(1, *(count for _, count, _ in sources)),
+        "population_total": population_total,
+        "population": list(zip(CATEGORIES, population["At large"], population["Missing CNIC"])),
+        "po_share": round(100 * population["At large"][0] / population_total, 4) if population_total else 0,
+    }
+
+
+def detail_groups(table):
+    counts = dict(zip(table["columns"], zip(*(row[1:] for row in table["rows"]))))
+    groups = []
+    indicators = []
+    for heading, labels in table["groups"]:
+        rows = [(label.removeprefix("Challan "), *counts[label]) for label in labels]
+        if heading:
+            groups.append((heading, rows))
+        else:
+            indicators.extend(rows)
+    return [("Indicators", indicators), *groups]
