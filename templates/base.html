@@ -5,9 +5,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#172642">
+  <meta name="apple-mobile-web-app-title" content="POCA-Nova Checklist">
   <link rel="manifest" href="{% url 'web_manifest' %}">
   <link rel="apple-touch-icon" href="{% static 'poca-icon-192.png' %}">
-  <title>{% block title %}Overview{% endblock %} · POCA &amp; NOVA</title>
+  <title>{% block title %}Overview{% endblock %} · POCA-Nova Checklist</title>
   <link rel="stylesheet" href="{% static 'app.css' %}">
   <script src="{% static 'theme.js' %}" defer></script>
 </head>
@@ -15,34 +16,55 @@
 {% if user.is_authenticated and role %}
 <div class="shell">
   <aside class="sidebar">
-    <a href="{% url 'dashboard' %}" class="brand">{% include 'radar_emblem.html' with emblem_class='radar-brand' %}<span>POCA &amp; NOVA<small>Case management</small></span></a>
+    <a href="{% url 'dashboard' %}" class="brand">{% include 'radar_emblem.html' with emblem_class='radar-brand' %}<span>POCA-Nova Checklist<small>Case management</small></span></a>
     <button type="button" class="mobile-nav-toggle" aria-expanded="false" aria-controls="main-navigation" hidden>Menu</button>
     <nav id="main-navigation" aria-label="Main navigation">
-      <a {% if page == 'dashboard' %}aria-current="page"{% endif %} href="{% url 'dashboard' %}">Overview</a>
-      <span class="nav-section">WORKBOOK</span>
-      <a href="{% url 'workspace' 'poca' %}" {% if page == 'workspace-poca' %}aria-current="page"{% endif %}>DATA POCA</a>
-      <a href="{% url 'workspace' 'poca' %}?view=summary">SUMMARY POCA</a>
-      <a href="{% url 'workspace' 'misc' %}" {% if page == 'workspace-misc' %}aria-current="page"{% endif %}>MISC DATA</a>
-      <a href="{% url 'workspace' 'nova' %}" {% if page == 'workspace-nova' %}aria-current="page"{% endif %}>NOVA ALERTS</a>
-      <a href="{% url 'workspace' 'nova' %}?view=summary">NOVA SUMMARY</a>
-      <a href="{% url 'workspace' 'ib' %}" {% if page == 'workspace-ib' %}aria-current="page"{% endif %}>IB-FIA DATA</a>
-      <a href="{% url 'workspace' 'ib' %}?view=summary">IB-FIA SUMMARY</a>
-      <a href="{% url 'workspace' 'commitments' %}">Commitments</a>
-      {% if role == 'Admin' or role == 'Director' %}<a href="{% url 'workspace' 'nb' %}">NB / Integration</a>{% endif %}
-      <span class="nav-section">EXTERNAL SYSTEMS</span>
-      <a href="{% url 'cms_search' %}" {% if page == 'cms-search' %}aria-current="page"{% endif %}>CMS Case Search</a>
-      <span class="nav-section">REVIEW WORKFLOW</span>
-      <a {% if page == 'records' %}aria-current="page"{% endif %} href="{% url 'records' %}">PO / CA Register</a>
-      {% if role != 'Case Desk' %}<a {% if page == 'queue' %}aria-current="page"{% endif %} href="{% url 'queue' %}?state=pending">{% if role == 'Circle User' %}My Requests{% else %}Approval Queue{% endif %}</a>{% endif %}
-      <a {% if page == 'alerts' %}aria-current="page"{% endif %} href="{% url 'alerts' %}">NOVA Alerts</a>
-      <a {% if page == 'cases' %}aria-current="page"{% endif %} href="{% url 'cases' %}">Case Desk</a>
-      {% if role == 'Admin' %}<a href="{% url 'admin:index' %}">Administration</a>{% endif %}
+      {% if role == 'Director' %}
+        <a {% if active_report == 'overview' %}aria-current="page"{% endif %} href="{% url 'dashboard' %}{% querystring view=None format=None %}">Overview</a>
+        <span class="nav-section">REPORTS</span>
+        {% for key, label in director_reports.items %}
+        <a {% if active_report == key %}aria-current="page"{% endif %} href="{% url 'dashboard' %}{% querystring view=key format=None %}">{{ label }}</a>
+        {% endfor %}
+        <span class="nav-section">EXTERNAL SYSTEMS</span>
+        <a href="{% url 'cms_search' %}" {% if page == 'cms-search' %}aria-current="page"{% endif %}>CMS Case Search</a>
+        <span class="nav-section">READ-ONLY REGISTERS</span>
+        <a href="{% url 'workspace' 'poca' %}">PO / CA</a>
+        <a href="{% url 'workspace' 'nova' %}">NOVA alerts</a>
+        <a href="{% url 'workspace' 'ib' %}">IB–FIA requisitions</a>
+        <a href="{% url 'workspace' 'misc' %}">Miscellaneous records</a>
+        <a href="{% url 'workspace' 'commitments' %}">Commitments</a>
+      {% else %}
+        <a {% if page == 'dashboard' %}aria-current="page"{% endif %} href="{% url 'dashboard' %}">Overview</a>
+        {% if role != 'Case Desk' %}
+          <a {% if page == 'queue' %}aria-current="page"{% endif %} href="{% url 'queue' %}{% if role == 'Admin' %}?state=pending{% endif %}">{% if role == 'Admin' %}Approval queue{% else %}My requests{% endif %}</a>
+        {% endif %}
+        <a {% if page == 'cases' %}aria-current="page"{% endif %} href="{% url 'cases' %}">FIR cases</a>
+        {% if role == 'Case Desk' %}
+          <a href="{% url 'create_case' %}">New FIR case</a>
+          <span class="nav-section">EXTERNAL SYSTEMS</span>
+          <a href="{% url 'cms_search' %}" {% if page == 'cms-search' %}aria-current="page"{% endif %}>CMS Case Search</a>
+          <span class="nav-section">READ-ONLY REGISTERS</span>
+        {% else %}
+          <span class="nav-section">EXTERNAL SYSTEMS</span>
+        <a href="{% url 'cms_search' %}" {% if page == 'cms-search' %}aria-current="page"{% endif %}>CMS Case Search</a>
+        <span class="nav-section">REGISTERS</span>
+        {% endif %}
+        <a href="{% url 'workspace' 'poca' %}" {% if page == 'register-poca' %}aria-current="page"{% endif %}>PO / CA</a>
+        <a href="{% url 'workspace' 'nova' %}" {% if page == 'register-nova' %}aria-current="page"{% endif %}>NOVA alerts</a>
+        <a href="{% url 'workspace' 'ib' %}" {% if page == 'register-ib' %}aria-current="page"{% endif %}>IB–FIA requisitions</a>
+        <a href="{% url 'workspace' 'misc' %}" {% if page == 'register-misc' %}aria-current="page"{% endif %}>Miscellaneous records</a>
+        <a href="{% url 'workspace' 'commitments' %}" {% if page == 'register-commitments' %}aria-current="page"{% endif %}>Commitments</a>
+        {% if role == 'Admin' %}
+          <a href="{% url 'workspace' 'nb' %}" {% if page == 'register-nb' %}aria-current="page"{% endif %}>NB integration</a>
+          <a href="{% url 'admin:index' %}">Administration</a>
+        {% endif %}
+      {% endif %}
     </nav>
-    <div class="sidebar-foot">FIA Lahore Zone · POCA &amp; NOVA</div>
+    <div class="sidebar-foot">FIA Lahore Zone · POCA-Nova Checklist</div>
   </aside>
   <main>
     <header class="topbar">
-      <span class="scope">{{ user_circle|default:'Lahore Zone' }}</span>
+      <div class="top-scope"><span class="scope">{{ user_circle|default:'Lahore Zone' }}</span><span class="top-role">{{ role }}</span></div>
       <div class="account">
         {% include 'theme_picker.html' %}
         <details class="account-menu" id="account-menu">

@@ -37,7 +37,7 @@ def make_xlsx(title, sections, scope, stamp, note):
         used.add(name.casefold()); ws=book.add_worksheet(name); ws.hide_gridlines(2); ws.set_tab_color(TEAL)
         n=len(s['columns']); end=max(n-1,1)
         ws.merge_range(0,0,0,end,clean(s['title']),title_fmt); ws.set_row(0,33)
-        ws.merge_range(1,0,1,end,f'FIA | POCA & NOVA  •  Scope: {scope}  •  {stamp} PKT',meta_fmt); ws.set_row(1,30)
+        ws.merge_range(1,0,1,end,f'FIA | POCA-Nova Checklist  •  Scope: {scope}  •  {stamp} PKT',meta_fmt); ws.set_row(1,30)
         ws.merge_range(2,0,2,end,f'{len(s["rows"])} row(s)  |  {note}  |  Restricted / official use',meta_fmt); ws.set_row(2,34)
         widths=[]
         for c,h in enumerate(s['columns']):
@@ -91,9 +91,9 @@ def make_pdf(title,sections,scope,stamp,note):
             if s['rows'][-1][0]=='TOTAL': commands.append(('BACKGROUND',(0,-1),(-1,-1),colors.HexColor('#D6EBEA')))
             table.setStyle(TableStyle(commands)); story.append(table)
     def frame(c,doc):
-        c.setFont(bold,10); c.setFillColor(colors.HexColor(NAVY)); c.drawString(margin,size[1]-24,'FIA  |  POCA & NOVA MANAGEMENT SYSTEM'); c.setStrokeColor(colors.HexColor(TEAL)); c.line(margin,size[1]-30,size[0]-margin,size[1]-30)
+        c.setFont(bold,10); c.setFillColor(colors.HexColor(NAVY)); c.drawString(margin,size[1]-24,'FIA  |  POCA-Nova Checklist'); c.setStrokeColor(colors.HexColor(TEAL)); c.line(margin,size[1]-30,size[0]-margin,size[1]-30)
         c.setFont(font,8); c.drawString(margin,22,'Restricted / official use'); c.drawRightString(size[0]-margin,22,f'Page {doc.page}')
-    doc=SimpleDocTemplate(stream,pagesize=size,leftMargin=margin,rightMargin=margin,topMargin=46,bottomMargin=40,title=title,author='FIA POCA & NOVA Management System')
+    doc=SimpleDocTemplate(stream,pagesize=size,leftMargin=margin,rightMargin=margin,topMargin=46,bottomMargin=40,title=title,author='FIA POCA-Nova Checklist')
     doc.build(story,onFirstPage=frame,onLaterPages=frame); return stream.getvalue()
 
 

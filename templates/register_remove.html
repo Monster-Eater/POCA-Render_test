@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block title %}Remove entry · {{ register }}{% endblock %}
+{% block content %}
+<div class="page-heading"><h1>Remove entry</h1></div>
+<form class="panel register-form" method="post">
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  {{ form.revision }}{{ form.revision.errors }}
+  <p>Remove {% if label %}<strong>{{ label }}</strong>{% else %}entry #{{ row.pk }}{% endif %} from {{ register }}{% if row.circle %} ({{ row.circle }}){% endif %}?</p>
+  <div class="report-actions">
+    <button class="button primary" type="submit">Confirm removal</button>
+    <a class="button subtle" href="{% url 'workspace_edit' key row.pk %}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

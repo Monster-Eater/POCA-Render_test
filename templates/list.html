@@ -11,9 +11,9 @@
 <section class="panel">
   <form method="get" class="filters">
     <label>Search <input name="q" value="{{ request.GET.q }}" type="search" placeholder="FIR number or keyword"></label>
-    <label>Circle <select name="circle"><option value="">{% if user_circle %}{{ user_circle }}{% else %}All circles{% endif %}</option>
+    {% if not user_circle %}<label>Circle <select name="circle"><option value="">{% if user_circle %}{{ user_circle }}{% else %}All circles{% endif %}</option>
       {% for circle in circles %}<option value="{{ circle }}" {% if request.GET.circle == circle %}selected{% endif %}>{{ circle }}</option>{% endfor %}
-    </select></label>
+    </select></label>{% endif %}
     {% if page == 'records' or page == 'queue' %}
     <label>Status <select name="{% if page == 'queue' %}state{% else %}status{% endif %}"><option value="">All statuses</option>
       {% for value, label in options %}<option value="{{ value }}" {% if request.GET.state == value or request.GET.status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
@@ -21,7 +21,7 @@
     {% endif %}
     {% if page == 'records' %}<label>CNIC <select name="cnic"><option value="">Any</option><option value="missing" {% if request.GET.cnic == 'missing' %}selected{% endif %}>Missing</option></select></label>{% endif %}
     {% if page == 'alerts' %}<label>Alert type <select name="kind"><option value="">All alerts</option><option value="net" {% if request.GET.kind == 'net' %}selected{% endif %}>Net</option><option value="duplicate" {% if request.GET.kind == 'duplicate' %}selected{% endif %}>Duplicate</option></select></label>{% endif %}
-    {% if page == 'cases' %}<label>Assignment <select name="assignment"><option value="">All cases</option><option value="unassigned" {% if request.GET.assignment == 'unassigned' %}selected{% endif %}>Unassigned</option></select></label>{% endif %}
+    {% if page == 'cases' %}<label>Assignment <select name="assignment"><option value="">All cases</option><option value="unassigned" {% if request.GET.assignment == 'unassigned' %}selected{% endif %}>Unassigned</option><option value="assigned" {% if request.GET.assignment == 'assigned' %}selected{% endif %}>Assigned</option></select></label>{% endif %}
     <button type="submit" class="button primary">Filter</button><a class="button subtle" href="{{ request.path }}">Clear</a>
   </form>
   <div class="table-scroll">

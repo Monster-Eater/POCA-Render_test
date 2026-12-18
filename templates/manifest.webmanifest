@@ -1,7 +1,7 @@
 {% load static %}{
   "id": "{% url 'dashboard' %}",
-  "name": "POCA & NOVA",
-  "short_name": "POCA",
+  "name": "POCA-Nova Checklist",
+  "short_name": "POCA-Nova Checklist",
   "lang": "en",
   "start_url": "{% url 'dashboard' %}",
   "scope": "{% url 'dashboard' %}",
