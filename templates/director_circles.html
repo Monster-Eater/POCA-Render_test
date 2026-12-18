@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<header class="page-heading director-heading">
+  <div><h1>{{ title }}</h1><p class="report-scope">Circle-wise PO / CA and NOVA overview</p></div>
+</header>
+{% if circle_cards %}
+<section class="director-circles" aria-labelledby="circle-cards-title">
+  <header class="circle-section-heading"><h2 id="circle-cards-title">Circle activity</h2></header>
+  <div class="circle-grid">
+    {% for circle, statuses in circle_cards %}
+    <article class="panel circle-card" aria-labelledby="circle-card-{{ circle }}">
+      <h3 id="circle-card-{{ circle }}">{{ circle }}</h3>
+      <table aria-label="{{ circle }} status counts">
+        <thead><tr><th scope="col">Status</th><th scope="col">PO</th><th scope="col">CA</th></tr></thead>
+        <tbody>{% for label, key, style, po, ca in statuses %}
+          <tr><th scope="row"><span class="circle-stat {{ style }}">{{ label }}</span></th><td>{{ po }}</td><td>{{ ca }}</td></tr>
+        {% endfor %}</tbody>
+      </table>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+{% else %}<p class="empty-state">No circle records available yet.</p>{% endif %}
+{% endblock %}
