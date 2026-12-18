@@ -35,7 +35,7 @@ def visible_cases(queryset, circle):
 def render_page(request, template, **context):
     role, circle = access(request)
     return render(request, template, {
-        "role": role, "user_circle": circle, "director_reports": REPORTS if role == "Director" else {}, **context,
+        "role": role, "user_circle": circle, "director_reports": REPORTS if role == "Admin" else {}, **context,
     })
 
 
@@ -49,7 +49,7 @@ def health(request):
 @never_cache
 def dashboard(request):
     role, circle = access(request)
-    if role == "Director":
+    if role == "Admin":
         return director_dashboard(request, circle)
     cases = visible_cases(Case.objects.all(), circle)
     if role == "Case Desk":
@@ -75,6 +75,9 @@ def dashboard(request):
 
 def director_dashboard(request, scope):
     from .exports import response, section
+    role, _ = access(request)
+    if role != "Admin":
+        raise PermissionDenied
 
     active_report = request.GET.get("view")
     if active_report not in REPORTS:

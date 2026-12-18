@@ -2,7 +2,7 @@
 {% block title %}CMS Case Search{% endblock %}
 {% block content %}
 <div class="page-heading"><h1>CMS Case Search</h1></div>
-<section class="panel">
+<section class="panel cms-search-panel">
   <p class="muted">Search external case records. This connection is currently read-only and does not change POCA, AMS or CMS data.</p>
   <form class="filters" method="get">
     <label>Case / party / ID number <input type="search" name="q" value="{{ term }}" maxlength="120" required></label>
@@ -10,7 +10,7 @@
   </form>
   {% if error %}<p class="message error" role="alert">{{ error }}</p>{% endif %}
   {% if term and not error %}
-  <div class="table-scroll"><table>
+  <div class="table-scroll"><table class="cms-results-table">
     <thead><tr><th>Record</th><th>Circle</th><th>Room</th><th>I/O</th><th>Case number</th><th>Party</th><th>Date</th><th>Status</th></tr></thead>
     <tbody>{% for item in results %}
       <tr><td>{{ item.id_no|default:item.id|default:"—" }}</td><td>{{ item.circle_code|default:item.circle|default:"—" }}</td><td>{{ item.room_name|default:item.room|default:"—" }}</td><td>{{ item.io_name|default:"—" }}</td><td>{{ item.case_no|default:"—" }}</td><td>{{ item.party_name|default:"—" }}</td><td>{{ item.date|default:"—" }}</td><td>{{ item.status|default:"—" }}</td></tr>
