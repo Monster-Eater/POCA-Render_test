@@ -29,9 +29,9 @@
         <details class="nav-dropdown" {% if active_report and active_report != 'overview' %}open{% endif %}>
           <summary>Reports</summary>
           <div class="nav-submenu">
-            <a href="{% url 'reports' %}?view=overview" {% if active_report == 'overview' %}aria-current="page"{% endif %}>Overview report</a>
+            <a href="{% url 'dashboard' %}?view=overview" {% if active_report == 'overview' %}aria-current="page"{% endif %}>Overview report</a>
             {% for key, label in director_reports.items %}
-              <a href="{% url 'reports' %}?view={{ key }}" {% if active_report == key %}aria-current="page"{% endif %}>{{ label }}</a>
+              <a href="{% url 'dashboard' %}?view={{ key }}" {% if active_report == key %}aria-current="page"{% endif %}>{{ label }}</a>
             {% endfor %}
           </div>
         </details>

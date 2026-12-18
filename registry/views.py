@@ -49,8 +49,8 @@ def health(request):
 @never_cache
 def dashboard(request):
     role, circle = access(request)
-    if role == "Director":
-        return director_circle_dashboard(request, circle)
+    if role == "Admin":
+        return director_dashboard(request, circle)
     cases = visible_cases(Case.objects.all(), circle)
     if role == "Case Desk":
         title = "Case Desk"
@@ -71,26 +71,6 @@ def dashboard(request):
         ]
     return render_page(request, "dashboard.html", page="dashboard", title=title, cards=cards,
                        recent_cases=cases.select_related("officer")[:8] if role == "Case Desk" else None)
-
-
-def director_circle_dashboard(request, scope):
-    """Director overview: restore circle cards without exposing Admin reports."""
-    _, circle = access(request)
-    _, _, circle_cards = build_report(circle, selected_circle=circle)
-    return render_page(
-        request, "director_circles.html", page="dashboard",
-        title="Director dashboard", circle_cards=circle_cards,
-    )
-
-
-@login_required
-@never_cache
-def admin_reports(request):
-    """Admin-only reporting area; separate from the Director circle dashboard."""
-    role, circle = access(request)
-    if role != "Admin":
-        raise PermissionDenied
-    return director_dashboard(request, circle)
 
 
 def director_dashboard(request, scope):

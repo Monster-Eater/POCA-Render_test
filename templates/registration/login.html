@@ -3,41 +3,25 @@
 {% block title %}Sign in{% endblock %}
 {% block body_class %}login-page{% endblock %}
 {% block content %}
-<div class="login-ambient" aria-hidden="true">
-  <span class="ambient-orb orb-one"></span><span class="ambient-orb orb-two"></span>
-  <span class="ambient-grid"></span><span class="login-starfield"><span class="star-layer"></span>
-    <span class="shooting-star meteor-1"></span><span class="shooting-star meteor-2"></span><span class="shooting-star meteor-3"></span>
-  </span>
+<div class="login-starfield" aria-hidden="true">
+  <span class="star-layer"></span>
+  <span class="shooting-star meteor-1"></span>
+  <span class="shooting-star meteor-2"></span>
+  <span class="shooting-star meteor-3"></span>
+  <span class="shooting-star meteor-4"></span>
+  <span class="shooting-star meteor-5"></span>
+  <span class="shooting-star meteor-6"></span>
 </div>
-<main class="login-stage">
-  <section class="login-card glass-card" aria-labelledby="login-title">
-    <div class="login-emblem-wrap" aria-hidden="true">
-      <span class="emblem-halo"></span><span class="emblem-orbit orbit-a"></span><span class="emblem-orbit orbit-b"></span>
-      <img class="login-emblem" src="{% static 'fia-logo.png' %}" alt="">
-    </div>
-    <p class="login-kicker">SECURE ACCESS PORTAL</p>
-    <h1 id="login-title">POCA-Nova Checklist</h1>
-    <p class="login-subtitle">Federal Investigation Agency <span>·</span> Lahore Zone</p>
-    {% if form.non_field_errors %}<div class="login-errors" role="alert">{{ form.non_field_errors }}</div>{% endif %}
-    <form class="login-form" method="post" autocomplete="on">
-      {% csrf_token %}
-      <label class="glass-field" for="id_username">
-        <span class="field-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.2"/><path d="M5.5 20c.4-3.7 2.6-5.6 6.5-5.6s6.1 1.9 6.5 5.6"/></svg></span>
-        <span class="field-content"><span class="field-label">Username</span>{{ form.username }}</span>
-        <span class="field-meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
-      </label>
-      {% if form.username.errors %}<div class="field-errors">{{ form.username.errors }}</div>{% endif %}
-      <label class="glass-field" for="id_password">
-        <span class="field-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span>
-        <span class="field-content"><span class="field-label">Password</span>{{ form.password }}</span>
-        <span class="field-meter password-meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
-      </label>
-      {% if form.password.errors %}<div class="field-errors">{{ form.password.errors }}</div>{% endif %}
-      {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
-      <button type="submit" class="login-submit"><span>Sign in securely</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13m-5-5 5 5-5 5"/></svg></button>
-    </form>
-    <div class="login-footer"><span class="secure-dot"></span> Authorized personnel only <span class="footer-divider">·</span> Protected access</div>
-  </section>
-  <p class="login-copyright">POCA-Nova Checklist <span>·</span> FIA Lahore Zone</p>
+<main class="login-card panel">
+  {% include 'radar_emblem.html' with emblem_class='radar-login' %}
+  <h1>POCA-Nova Checklist</h1>
+  <p class="muted">Federal Investigation Agency · Lahore Zone</p>
+  <form class="stack" method="post">
+    {% csrf_token %}
+    {{ form.as_div }}
+    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+    <button type="submit" class="button primary">Sign in</button>
+  </form>
+  <p class="login-restricted">Authorized staff only</p>
 </main>
 {% endblock %}
