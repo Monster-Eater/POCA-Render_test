@@ -14,6 +14,12 @@ services:
         sync: false
       - key: DEMO_PASSWORD
         sync: false
+      - key: CMS_API_BASE_URL
+        sync: false
+      - key: CMS_API_TOKEN
+        sync: false
+      - key: CMS_SEARCH_PATH
+        value: /api/appointments/
       - key: DATABASE_URL
         fromDatabase:
           name: poca-nova-demo-db

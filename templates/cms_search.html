@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}CMS Case Search{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><h1>CMS Case Search</h1><p>Search the connected case source by case number, appointment ID or party name.</p></div>
+</div>
+<section class="panel">
+  <form method="get" class="filters">
+    <label>Case / ID / Party name
+      <input type="search" name="q" value="{{ query }}" maxlength="100" placeholder="Enter case number, ID or name" required>
+    </label>
+    <button type="submit" class="button primary">Search</button>
+    <a class="button subtle" href="{% url 'cms_search' %}">Clear</a>
+  </form>
+  <div class="section">
+    {% if can_edit_cms %}
+      <p class="muted">Admin access: search and view are available. Editing will be enabled only after the official CMS provides an authorized write API. The temporary AMS test connection is strictly read-only.</p>
+    {% else %}
+      <p class="muted">View-only access. This account cannot edit records in the connected system.</p>
+    {% endif %}
+    {% if error %}<p class="message error" role="alert">{{ error }}</p>{% endif %}
+    {% if query and not error %}
+      <p class="muted">Showing {{ results|length }} result(s){% if result_count != None %} · {{ result_count }} total{% endif %}.</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>AMS ID</th><th>Case number</th><th>Party</th><th>Circle / Room</th><th>Inquiry Officer</th><th>Date / Time</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for item in results %}
+            <tr>
+              <th>{{ item.id_no|default:item.id|default:"—" }}</th>
+              <td>{{ item.case_no|default:"—" }}</td>
+              <td>{{ item.party_name|default:"—" }}{% if item.additional_parties %}<details><summary class="text-link">Additional parties ({{ item.additional_parties|length }})</summary>{% for party in item.additional_parties %}<div>{{ party.name }}{% if party.party_type %} · {{ party.party_type }}{% endif %}</div>{% endfor %}</details>{% endif %}</td>
+              <td>{{ item.circle_code|default:"—" }}{% if item.room_name %} / {{ item.room_name }}{% endif %}</td>
+              <td>{{ item.io_name|default:"—" }}</td>
+              <td>{{ item.date|default:"—" }}{% if item.start_time %}<div>{{ item.start_time }}{% if item.end_time %} – {{ item.end_time }}{% endif %}</div>{% endif %}</td>
+              <td>{{ item.status|default:"—" }}</td>
+            </tr>
+            {% empty %}<tr><td colspan="7" class="muted">No matching records found.</td></tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if has_next %}<nav class="pagination" aria-label="Search pages"><a class="button subtle" href="?q={{ query|urlencode }}&page={{ current_page|add:1 }}">Next page</a></nav>{% endif %}
+    {% elif not query and not error %}
+      <p class="muted">Enter a search term to view matching records.</p>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
